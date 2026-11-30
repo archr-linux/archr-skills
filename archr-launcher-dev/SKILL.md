@@ -109,7 +109,7 @@ reads, the gamepad or the R36S speed.
    - Module: run `archr-launcher --check-module <folder>` (exit 0 = valid),
      then pipe JSON lines into the entry script by hand and read its stdout.
 3. **Test on the device.** Enable SSH on the handheld (Settings › Network ›
-   Network services › SSH; `ssh root@archr.local`), copy the folder to
+   SSH; `ssh root@archr.local`), copy the folder to
    `/storage/.config/archr-launcher/themes/<name>/` or
    `/storage/.config/archr-launcher/modules/<id>/`, then pick the theme in
    Settings › Appearance or enable the module in Settings › System › Modules.
@@ -134,7 +134,7 @@ reads, the gamepad or the R36S speed.
   `gh release view v<version> --json assets -q '.assets[].name'`, fix with
   `gh release upload`, then press **Refresh (Y)** in the store, which reads
   every listed release again.
-- `min_launcher` is the launcher package version (`0.7.3` today; `0.2.0` since 20261126.6), not the
+- `min_launcher` is the launcher package version (`0.8.0` today; `0.2.0` since 20261126.6), not the
   system version (v3.1.0) nor the theme API (3.1). A higher value makes the
   store refuse the theme or module; `precheck.py` flags it.
 - A passing `--check-module` or a nice capture does not prove the thing works

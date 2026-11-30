@@ -206,8 +206,9 @@ SCREEN_TABLES = {
                  "icon": {"plain", "tile"}, "groups": {"flat", "inset"},
                  "title": {"beside", "below"}, "icon_colors": None},
 }
-SETTINGS_PAGES = {"network", "sound", "controls", "games", "region", "appearance",
-                  "launcher", "achievements", "system", "storage"}
+SETTINGS_PAGES = {"network", "sound", "controls", "games", "library", "appearance",
+                  "achievements", "power", "performance", "storage", "region", "system",
+                  "launcher"}  # launcher: the Library's name up to 0.7
 STYLE_WORDS = {"shadow": {"soft", "hard", "none"}, "focus": {"pill", "lift"},
                "motion": {"tween", "spring"}, "art_scaling": {"smooth", "pixel"},
                "image_scaling": {"smooth", "pixel"}, "easing": {"smooth", "steps"},

@@ -1157,10 +1157,12 @@ when both spellings appear, the table wins.
 | `[osd]` | `style` (`pill` `capsule`), `position` (`right` `left` `top` `bottom`), `fill`, `track` (colors), `radius` |
 | `[settings]` | `layout` (`list` `sidebar`), `sidebar = { x, w, style, title }` (x, w fractions of the 640 px Settings width), `row`, `icon` (`plain` `tile`), `groups` (`flat` `inset`), `title` (`beside` `below`: page title 28 px bold on its own line under the "‹ Parent" capsule; the page moves down 36 px and ends where it did), `[settings.icon_colors]` |
 
-`[settings.icon_colors]` keys: `network`, `sound`, `controls`, `games`,
-`region`, `appearance`, `launcher`, `achievements`, `system`, `storage`
-(defaults `#0A84FF #FF375F #30B050 #FF7A00 #5E5CE6 #BF5AF2 #30B0C7 #D98E04
-#6E6E76 #1E9BD7`).
+`[settings.icon_colors]` keys, in root order (12 pages since 0.8.0):
+`network`, `sound`, `controls`, `games`, `library`, `appearance`,
+`achievements`, `power`, `performance`, `storage`, `region`, `system`
+(defaults `#0A84FF #FF375F #30B050 #FF7A00 #30B0C7 #BF5AF2 #D98E04 #2FB67C
+#FF453A #1E9BD7 #5E5CE6 #6E6E76`). `launcher` (the Library's name up to
+0.7) still names the Library; `library` wins when both are given.
 With any `[settings]` key off its default, the theme's style (`corners`,
 `border_width`, shadow, glass, `easing`, `motion`) and `font_bold` titles
 also apply in Settings; the focused row becomes a translucent panel with
@@ -1334,7 +1336,7 @@ set its own (`[view.<id>] music = ""` for silence). One OGG Vorbis up to
 8 MiB inside the theme, streamed through the sounds' SDL_mixer path (no new
 process); stops when a game, tool or module app opens and resumes after;
 follows the system volume (no own volume); the user toggles it in Settings ›
-Appearance › Theme music (on by default). The store installs `music/*.ogg`
+Sound and display › Theme music (on by default). The store installs `music/*.ogg`
 up to 8 MiB; sounds stay at 1 MiB each.
 
 ## 12. Test on a PC
@@ -1596,7 +1598,7 @@ min_launcher = "0.2.0"    # older launchers refuse to install
 ```
 
 `min_launcher` is compared with the launcher **package** version
-(`CARGO_PKG_VERSION`, `0.7.3` today, `0.7.0` before, `0.2.0` since 20261126.6, `0.1.0` before), not with
+(`CARGO_PKG_VERSION`, `0.8.0` today, `0.7.0` before, `0.2.0` since 20261126.6, `0.1.0` before), not with
 the system version Settings shows (`v3.1.0 · …`) nor with the theme API number.
 A launcher below it refuses the install ("This theme needs a newer launcher
 version.").
