@@ -32,7 +32,7 @@ glass, a sidebar Settings or the capsule OSD.
 
 ```
 <theme>/
-  theme.toml        required, at most 64 KiB
+  theme.toml        required, at most 256 KiB (64 KiB before launcher 0.6.2)
   fonts/            .ttf/.otf named in theme.toml
   icons/            .svg files that replace built-in icons, same file names
   systems/          console pictures: <system>.png | .jpg | .webp
@@ -150,6 +150,14 @@ font_hinting = "mono"  # "mono" (default, approved on the R36S: stems snapped bo
                        # widths and spacing, as a browser), "none"
 font_min = 8           # 6..32 px; nothing smaller, what does not fit wraps
 ```
+
+`font_hinting = "light"` (launcher 0.6.2) also **measures text as ES-DE
+does**: width = each glyph's advance at the unrounded size (size × screen
+height), rounded to the pixel and summed, no kerning; line height = the
+tallest glyph's when it exceeds the size (accents, descenders) × the line
+spacing; a box shows only lines that fit whole. Lines wrap and end in "…"
+where ES-DE's do. Converted ES-DE themes use `"light"` and ES-DE's default
+font, Akrobat SemiBold (`_esde/Akrobat-SemiBold.ttf`).
 
 `font_min` and `font_grid` are reference px (of the 480 px height) and scale
 with the screen. Over them sits a fixed floor of **10 screen px** that no
@@ -370,7 +378,7 @@ Elements of `[view.<id>.systems]` and `[view.<id>.games]`:
 | `status` | clock/battery pill | bool |
 | `divider` | line above footer | bool |
 | `summary` | library summary in footer (systems) | bool |
-| `list` | the list | `x y w h`, `row` (0.02..1), `selected` (>= row), `gap` (0..0.5), `font`, `selected_font` (0.01..0.3), `radius` (0..0.5), `mark`, `scroll`, `cursor`, `axis` |
+| `list` | the list | `x y w h`, `row` (0.02..1), `selected` (>= row), `gap` (0..0.5), `font`, `selected_font` (0.01..0.3), `radius` (0..0.5), `mark`, `scroll`, `cursor`, `axis`, `whole_rows`, `counts`, `exact`, `icons`, `favorite`, `padding`, `cut`, `marquee` (0.6.2) |
 | `panel` | raised card | `x y w h`, `radius` |
 | `art` | console picture / game cover | `x y w h`, `fit` (`"contain"`/`"cover"`), `radius` |
 | `backdrop` | cover behind the games screen | `opacity`, `solid` (fraction of width in plain background), `edge` (background opacity at right edge), all 0..1 |
@@ -388,6 +396,22 @@ List values:
 - `cursor`: up to 4 characters drawn before the selected entry, blinking
   (e.g. `"▶"`; the font must have the glyph). Not for tiles.
 - `axis`: `"vertical"` or `"horizontal"`.
+- Since launcher 0.6.2 (older launchers ignore these and draw as before):
+  `whole_rows = true` only rows that fit whole show (no name cut at the top
+  or bottom); `counts = false` systems list without game counts;
+  `exact = true` rows at exact fractional height, as EmulationStation
+  (default: whole pixels); `icons = false` collection/app rows without icon;
+  `favorite = "before"` favorite star before the name (default: right end);
+  `padding` space before names, fraction of screen width (ES-DE
+  `horizontalMargin`; default the launcher list's); `selected.width = "text"`
+  selected band only as wide as the text; `cut = true` + `marquee = true`
+  a name that does not fit is cut at the edge (no "…") and the selected
+  row's slides to its end.
+- `selected.bar = { w, h, y }` (0.7.1): instead of the band, a stroke at the
+  selected row's left edge in `selected.fill`; `w` fraction of screen width,
+  `h` height and `y` offset below the row top (fractions of screen height).
+  ES-DE's narrow selector (`selectorWidth`, `selectorHeight`,
+  `selectorVerticalOffset`).
 
 Optional elements (`panel`, `art`, `backdrop`, `info`, `meta`, `dots`) are
 removed with `false` (`panel = false`) and added with a table. View rectangles
@@ -455,8 +479,17 @@ them, A presses (Continue resumes, Favorite toggles with the star in
 A theme opens with its own view (20261126.5): `default_view = "<id>"` (a
 view that exists, own or inherited); without it, the first of the theme's own
 views by id; with none, its base's (`lista`). Choosing the theme in Appearance
-switches `launcher.view` to it; the user can change it afterwards. es2theme
-writes `default_view` ("detailed" when converted). Ellegance still puts its
+switches `launcher.view` to it; the user can change it afterwards. Since
+0.7.1 a saved view the theme does not have opens its `default_view`. es2theme
+writes `default_view` ("detailed" when converted).
+
+`no_media = { media = ["cover", "screenshot"], view = "<other>" }` on a view
+(0.6.2): on a system where no game has any of those (`cover`, `screenshot`,
+`logo`, `video`), that system's games screen uses `<other>` (ES-DE
+`noMedia`/`noVideos`). `collections = "last"` top level in `theme.toml`
+(0.6.2): systems first, then collections, Arch R apps at the end, as
+EmulationStation; default `"first"` puts collections and apps on top. A
+user-saved order still wins. Ellegance still puts its
 shelves in `[view.lista]` and the classic list under `[view.classica]`.
 
 ### Free screens (`el`, since update 20261125.15; phase 2 in 20261125.16, phase 3 in 20261125.17, phase 4 in 20261125.18, phase 5 in 20261125.19, phase 6 in 20261125.20, phase 7 in 20261125.21)
@@ -548,8 +581,8 @@ fractions of the **screen height** (0.035 = 17 px at 480 tall, 25 px at
 
 | `kind` | own fields |
 |---|---|
-| `image` | `src`, `fit` (`contain` default, `cover`, `stretch`), `align` (`left`/`center`/`right`, for a narrower `contain`), `tint` (color multiplied in), `radius`, `fallback` (one more theme path), `fallback_text` (text or a table of text fields, drawn when no source exists) |
-| `text` | `text`, `font` (`regular`/`semibold`/`bold`/`mono` or a `.ttf` in the theme), `size` (0.01..0.3, default 0.035), `color` (default theme `text`), `align`, `valign` (`top`/`middle`/`bottom`), `upper`, `shadow` `{ color, x, y }`, `wrap` (ends in "…"), `fit_text` (`ellipsis` default, `shrink` down to 60 % of size), `line` (0.8..3, default 1.25), `long_text` (`ellipsis` default, `scroll`: only on the details screen, 20261125.21) |
+| `image` | `src`, `fit` (`contain` default, `cover`, `stretch`), `align` (`left`/`center`/`right`, for a narrower `contain`), `tint` (color multiplied in), `radius`, `fallback` (one more theme path), `fallback_text` (text or a table of text fields, drawn when no source exists); 0.6.2: `gradient = { from, to, axis }` (a color from `from` at top/left to `to` at bottom/right, alpha included: ES-DE `color`→`colorEnd`), `brightness` (-1..1, 0; adds 0.3 × it to each channel of the picture's box, as ES-DE; also on `video`) |
+| `text` | `text`, `font` (`regular`/`semibold`/`bold`/`mono` or a `.ttf` in the theme), `size` (0.01..0.3, default 0.035), `color` (default theme `text`), `align`, `valign` (`top`/`middle`/`bottom`), `upper`, `shadow` `{ color, x, y }`, `wrap` (ends in "…"), `fit_text` (`ellipsis` default, `shrink` down to 60 % of size; `shrink_min` 0.5..1, default 0.6, 0.6.2), `line` (0.8..3, default 1.25), `long_text` (`ellipsis` default; `scroll`: only on the details screen, 20261125.21; `clip` 0.6.2: cut clean at the edge, as EmulationStation; `marquee` 0.6.2: cut and sliding to the end, back and again; `roll` 0.7.1, with `wrap = true`: rolls up by itself, waits at the end, back to the start, like ES-DE's vertical container), `container` (0.7.1) `{ delay (4.5 s), speed (1), reset (7 s) }`: how `marquee`/`roll` move, as ES-DE's container (`marquee` with `container` goes all the way round, a copy of the text after a space); redrawn only when moved a whole pixel, a still one costs no frames |
 | `rect` | `fill`, `border` (colors), `radius`, `gradient` `{ from, to, angle }` |
 | `frame` | `image`, `slice` (number or `[l, t, r, b]`), `scale` (0.25..8), `tile` (9-slice over the rectangle), `tint` (colour multiplied into the picture, 20261126.4; es2theme maps a tiled image's `color` to it) |
 | `panel` | `radius`, `style` (`plain`, `glass`), `gradient` |
@@ -557,10 +590,11 @@ fractions of the **screen height** (0.035 = 17 px at 480 tall, 25 px at
 | `carousel` (20261125.17) | the screen's items in a row, column or wheel; see Collections below |
 | `grid` (20261125.17) | the screen's items in `columns` x `rows` cells; see Collections below |
 | `video` (20261125.18) | the focused game's or system's clip, muted: `src`, `fallback`, `fit`, `radius`, `delay`, `loop`, `mute`; see Video below |
-| `actions` (20261125.21) | the details' Play, Favorite and Scrape again buttons, the focused one lit, in the theme's button look; no own fields; only on the details screen |
-| `hints` | `align` (default `right`), `style` (`filled`, `outline`, `text`), `color`, `badge`, `letter_color` |
+| `actions` (20261125.21) | the details' Play, Favorite and Scrape again buttons, the focused one lit, in the theme's button look; only on the details screen. 0.6.2: `font`, `color`, `fill` (each button's word and block), `selected_color`, `selected_fill` (the focused one's), `align = "right"`; 0.7.1: `selected_bar = { w, h }` (a stroke left of the focused button in `selected_fill`, word in `selected_color`, no block: ES-DE's narrow selector, as the list's `selected.bar`) |
+| `hints` | `align` (default `right`), `style` (`filled`, `outline`, `text`), `color`, `badge`, `letter_color`. ES-DE style (0.6.2): `icons = "<folder>"` (each button a theme drawing `a.svg`, `b.svg`, `x.svg`, `y.svg`, `start.svg`, `select.svg`, `dpad_updown.svg`, then its word; converted themes use `"_esde/help"`), `font`, `size` (0.005..0.2 of screen height), `upper` (default true), `icon_gap` (button to word, 0..0.2 of screen width, 0.00416), `gap` (between hints, 0..0.3, 0.00833) |
 | `status` | `color` (with it: icons and text straight on the screen, no pill) |
-| `rating` (20261125.16) | `game.rating` as five stars rounded to halves: `star`, `star_half`, `star_empty` (theme pictures; default the launcher's star, half = full cut over an empty, empty = full in `empty`), `color` (multiplies the full star; default theme `text` on the launcher star, none on a theme picture), `empty` (color), `empty_opacity` (0..1; 0.35, or 1 with `empty`/`star_empty`), `size` (one star's side, 0.005..0.3 of the height; default the rect height), `spacing` (0..0.2; default a fifth of a star), `align` (default `left`), `value` (may only be `"game.rating"`). No rating: nothing drawn |
+| `systemstatus` (0.6.2) | ES-DE's Bluetooth, Wi-Fi and battery indicators: `icons` (drawings folder; `"_esde/status"` in converted themes), `color`, `font`, `align` (default `right`), `gap` (0..0.2 of screen width, 0.005), `percent` (battery percentage, default true), `entries` (0.7.1: `["wifi"]`, from `"bluetooth"`, `"wifi"`, `"battery"`; default all), for two elements with different indicators as in ES-DE |
+| `rating` (20261125.16) | `game.rating` as five stars rounded to halves: `star`, `star_half`, `star_empty` (theme pictures; default the launcher's star, half = full cut over an empty, empty = full in `empty`), `color` (multiplies the full star; default theme `text` on the launcher star, none on a theme picture), `empty` (color), `empty_opacity` (0..1; 0.35, or 1 with `empty`/`star_empty`), `size` (one star's side, 0.005..0.3 of the height; default the rect height), `spacing` (0..0.2; default a fifth of a star), `align` (default `left`), `value` (may only be `"game.rating"`), `hide_zero` (0.7.1, default false; true: a game without a rating shows no star at all instead of five empty ones, ES-DE `hideIfZero`) |
 | `fields` (20261125.16) | a label/value card: `rows` (required list of `{ label, value }` or `{ label, rating = "game.rating" }`, both take `${data}` and `@phrase`), `hide_empty` (default true: an empty line disappears, the ones below move up; the rating line disappears without a rating), `row` (line height, 0.01..1; default rect / lines), `font`, `size` (0.03), `color` (values, right-aligned, shrink to 60 % then "…"), `label_font`, `label_size`, `label_color` (default the theme's `muted`), `upper_labels`, `divider` (color of a thin line under each line), and the rating line's `star`, `star_half`, `star_empty`, `empty`, `empty_opacity`, `spacing`, `align` (default `right`), `star_size` (default the value size; color = `color`). Lines past the rect are left out |
 
 **Image sources**: `src` is a path or a list, first existing wins; paths are
@@ -589,12 +623,29 @@ art takes 0.3-1 s cold on the RK3326).
 
 **Data** (`${...}` in `text` and paths): `system` (id; a collection without
 `@`; an app, its module id: `itchio`), `system.name`, `system.maker`, `system.year`, `system.count` ("213"),
-`system.games` ("213 games", localized), `system.favorites`, `game.name`,
+`system.games` ("213 games", localized), `system.favorites` (empty on a
+collection, as ES-DE), `system.games.full` (0.6.2: "24 games (1 favorite)",
+ES-DE `gamecount`; no favorites: "24 games"), `game.name`,
 `game.description`, `game.genre`, `game.developer`, `game.publisher`,
 `game.year`, `game.players`, `game.players.count` ("1-2" as the list shows
 it, 0.6.0), `game.rating` (0..5, one decimal),
 `game.last_played` ("2 days ago"), `list.index` (from 1), `list.total`,
 `item` (system id or game file name), `aspect` (`classic`/`square`/`wide`).
+Since 0.6.2: `game.rating.short` (as EmulationStation writes it: halves, no
+",0": "4", "3,5"), `game.date` / `game.date.month` ("1989-01-15" /
+"1989-01", only what the gamelist has), `game.playcount` (the launcher
+writes `playcount` and `lastplayed` to the gamelist on every launch, as
+EmulationStation), `game.playtime` (gamelist `playtime`: `1h 5m`, `12m`;
+without one, "Unplayed" localized even if the game was opened, as ES-DE),
+`game.playtime.time` (only the time; empty without one, for a theme that
+writes something else), `game.last_played.never` (as `game.last_played`,
+but "Never" localized for a game never opened), `clock` (the time as the
+console's clock shows it, "14:32"; es2theme writes ES-DE's `clock` with it).
+`${data|@phrase}` / `${data|words}` (0.6.2): the data, or when empty the
+catalog phrase (`@game.unknown`: "Unknown") or the given words (ES-DE
+`defaultValue`). FontAwesome 4.7 icons (`\u{F11B}` gamepad, `\u{F005}`
+star...) draw inside text, as ES-DE's game counter; the font ships with the
+launcher (SIL OFL 1.1, `fonts/LICENSE-FontAwesome`).
 `game.*` is empty on the systems screen. An unknown name stays literal with
 a warning. Empty text draws nothing.
 
@@ -617,9 +668,16 @@ variable with the focused system on the free screens (systems, games,
 details). Order: the system's own, then the one it shares a name with
 (`megadrive` finds `genesis`), then `[vars]` (with shape and options).
 Works in any field of an `el` (color, text, path, number, `opacity`), also
-through `base`; a collection (`list`, `carousel`, `grid`) stays on `[vars]`,
-with a warning. Outside `el` only `[vars]` applies. Only `vars` is allowed in
-`[system.<id>]`. Many systems: split with `include` (64 KiB per file).
+through `base`; on the systems screen a collection (`list`, `carousel`,
+`grid`) stays on `[vars]`, with a warning. On the games (and details) screen,
+which shows one system, a `carousel` or `grid` may be per system (0.6.2:
+each system's cover size) if it keeps the kind, the axis and `loop`; columns
+may change and the d-pad follows the system's. A system value may name
+another variable (`"$cover_3x4"`, 0.6.2): its value applies with shape and
+options, so a family of systems follows the font size like the rest.
+Outside `el` only `[vars]` applies. Only `vars` is allowed in
+`[system.<id>]`. Many systems: split with `include` (256 KiB per file since
+0.6.2; 64 KiB before).
 Needs `min_launcher = "0.6.0"`.
 
 **Conditions**: `when = { system = [...], aspect = ..., has = "game.year" }`,
@@ -670,20 +728,30 @@ favorite = { corner = "top-right", size = 0.2 }
 | `visible` | 1..15 (3) | carousel: whole items in view, the end ones fade; also the L1/R1 page |
 | `spacing` | 0..1 | carousel: distance between item middles (fraction of height in a column, of width in a row; default rect / `visible`); grid: gap between cells, fraction of height (0.02) |
 | `align` | `left`/`center`/`right` (center) | column carousel: the side of the rect |
-| `wheel` | `{ angle (-90..90, 5), pivot ([x, y], -50..50, [-3, 0.5]) }` | carousel: every item in the middle, each position turned `angle` degrees clockwise around `pivot`, in item sizes from the item's top-left |
+| `valign` | `top`/`middle`/`bottom` (middle) | row carousel (0.6.2): the rect edge items (picture and name) rest on; `bottom` puts every base on the rect's base, the focused one grows upwards (ES-DE `itemVerticalAlignment`) |
+| `wheel` | `{ angle (-90..90, 5), pivot ([x, y], -50..50, [-3, 0.5]), upright }` | carousel: every item in the middle, each position turned `angle` degrees clockwise around `pivot`, in item sizes from the item's top-left; `upright = true` (0.6.2, default false): items travel the wheel but stay upright (ES-DE `itemAxisHorizontal`) |
+| `repeat` | bool (false) | carousel (0.6.2): few items repeat until every visible place is filled, as ES-DE's carousel (a single item stays single) |
 | `reflection` | 0..1 (0) | carousel only: lower half mirrored, fading |
-| `columns`, `rows` | 1..8 (3, 3) | grid only; rows scroll one at a time. Here `rows` is a number, not the `fields` list |
+| `columns`, `rows` | 1..8 (3, 3) | grid only; rows scroll one at a time. Here `rows` is a number, not the `fields` list. `rows` may be fractional (0.6.2): `2.4` shows two whole rows and the top of a third, cut at the edge |
 | `opacity` | 0..1 (1) | the items out of focus |
-| `selected` | `{ scale (0.25..4, 1), opacity (1), tint, color, frame }` | `color` = the name of an item without a picture (default `tint`, 20261125.20); `frame` = `{ color, width (0.001..0.05, 0.005), radius }` line behind the picture, or `{ image, slice, scale, tile }` 9-slice over it |
+| `selected` | `{ scale (0.25..4, 1), opacity (1), tint, color, frame, fill, margins }` | `color` = the name of an item without a picture (default `tint`, 20261125.20); `frame` = `{ color, width (0.001..0.05, 0.005), radius }` line behind the picture, or `{ image, slice, scale, tile, box, under }` 9-slice over it; `box` (0.6.2): frame size in times the picture, from the middle (ES-DE's selector sits inside the picture edge), also on an item without a picture; `under = true` (0.7.1): the frame picture goes behind the item's picture, around it (ES-DE `selectorLayer` "bottom", a glow), `tint` alpha applies; `fill` (0.6.2): a color block the size of the whole cell behind the picture; `margins = [before, after]` (carousel, 0.6.2): extra room before/after the focused item, screen fractions along the carousel (ES-DE `selectedItemMargins`) |
 | `loop` | bool (false) | last steps on to first and back |
 | `favorite` | `true`, `false`, `{ image, corner, size (0.05..1, 0.2), tint }` | games default: the launcher's star top-right; corners `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 
-`item` = `{ image, logo, text, font, size, color, w, h, fit, radius, fill }`:
+`item` = `{ image, logo, text, font, size, color, w, h, fit, radius, fill, tint, upper, text_fill, wrap, text_w }`:
 `image` a source or list (default `system.logo` on systems, `game.cover` on
 games), `logo` a smaller picture over it, `text` drawn when no picture
 exists (default `${item.name}`), `w`/`h` the resting size in a carousel
-(0.01..1 screen fractions), `fit` (`contain`), `radius`, `fill` (a color box
-behind). Inside `item`, `${item}` is the item's id, `${item.name}` its name,
+(0.01..1 screen fractions; on a grid, 0.6.2, the picture at that size in the
+middle of the cell; default the cell), `fit` (`contain`), `radius`, `fill` (a
+color box behind). Since 0.6.2: `tint` (multiplies every item's picture, e.g.
+white logos dark on a light scheme; the focused one's goes to
+`selected.tint`), `upper` and `text_fill` (the pictureless item's name in
+capitals, a color box behind it; false, none), `wrap` (that name wraps into
+centered lines that fit the item instead of shrinking; false). `text_w`
+(0.7.1, 0.2..1, default 1): the fraction of the item width it wraps at
+(ES-DE `textRelativeScale`; `0.82` wraps "Flight of the Amazon Queen" into
+three lines). Inside `item`, `${item}` is the item's id, `${item.name}` its name,
 and `system.*`/`game.*` are **the item's**, not the focused one's. Item
 text is drawn once at focus size and only scaled/turned while sliding.
 The `selected` color (`tint` on the picture, `color` on the name) fades in
@@ -732,6 +800,7 @@ loop = false                              # plays once, then the fallback
 | `delay` | 0..10 s (1) | rest on an item before it plays (same as Game Details) |
 | `loop` | bool (true) | `false`: once, then back to the fallback |
 | `mute` | `true` only | no sound yet; `mute = false` warns and stays muted |
+| `brightness` | -1..1 (0) | 0.6.2: darkens (negative) or brightens (positive) the clip and the fallback, as ES-DE's `brightness`; also on `image` |
 
 One `video` per screen (systems or games); a second warns and is dropped.
 A video for another shape (`when.aspect`) or with `opacity = 0` does not
@@ -865,8 +934,13 @@ choices.dark = { name = { en = "Dark", pt_BR = "Escura" }, vars = { art = "arts-
   also in `[vars]` (the default value).
 - `default` missing or not a choice: the first (alphabetical) choice; a
   `default` naming no choice warns. Options and choices sort by id; ids
-  `[A-Za-z0-9_-]`. Up to 12 options, 2..24 choices each (fewer than 2: the
-  option is dropped with a warning).
+  `[A-Za-z0-9_-]`. Up to 12 options, 2..64 choices each (24 up to 0.6.1: an
+  older launcher shows only the first 24; fewer than 2: the option is
+  dropped with a warning).
+- 0.6.2: `order = ["id", ...]` on an option sets the menu order (default by
+  id); a choice may have `with.<other option>.<choice> = { var = value }`,
+  values that apply when both choices are on, over both (a color scheme's
+  size with a font size).
 - Saved per theme in `system.cfg`: `launcher.theme_option.<theme folder>.<option>=<choice>`;
   comes back when the theme is chosen again; Restore defaults resets them.
 - **Never name an option like an existing Appearance row** (Theme, Theme
@@ -967,19 +1041,22 @@ rect = { x = 0.03, y = 0.175, w = 0.373, h = 0.43 }
   `base = "<id>"` still means the games screen's. A games screen without
   elements warns; only the details' own are drawn. A view with `base` at
   the top inherits the other view's details too.
-- No `list`, `carousel` or `grid` on the details screen (warning, dropped).
+- The details screen has no list, carousel or grid of its own; since 0.6.2
+  it may show the games screen's list or carousel (one; the open game in
+  focus, inherited with `base = "games"`), a second one warns and is dropped.
   Buttons never change: A runs the focused action (Play, Favorite, Scrape
   again), L1/R1 move the focus, up/down scroll, Y game menu, B back.
   `hints` shows them, the scroll arrow only when there is text to scroll.
   Put `hints` in yourself; the screen draws nothing by itself.
 - `actions`: the three buttons in its rect, the focused one lit. Without
   it the focused action shows only in the A hint. `actions` on the systems
-  or games screen warns and is dropped.
+  or games screen warns and is dropped. Colors, font, `align` and
+  `selected_bar`: see the kinds table.
 - `long_text = "scroll"`: a `wrap = true` text past its rect scrolls one
   line per up/down press; while more is below, its last line is faded.
   One per screen. A second one, one without `wrap`, or one on the systems
-  or games screen warns and ends in "…" (`ellipsis`). No text scrolls by
-  itself.
+  or games screen warns and ends in "…" (`ellipsis`). Text that moves by
+  itself is `long_text = "marquee"` (0.6.2) or `"roll"` (0.7.1), any screen.
 - The details' `video` plays in place of the classic preview (same player,
   same Preview video option); `enter` animations play when the details
   open; `[options]` and `[vars]` apply as elsewhere.
@@ -993,8 +1070,7 @@ hints apply to list, hints and status when the element sets no color.
 
 **Not there yet** (keys warn and are dropped): video with sound, a random
 game's clip of the system on the systems screen, `include` inside an
-option choice, text that scrolls by itself (`long_text` scrolls only with
-up/down, on the details screen). Say "not available yet" instead
+option choice. Say "not available yet" instead
 of inventing keys.
 
 **Test**: every block above is checked the launcher's way: parse it with
@@ -1249,6 +1325,18 @@ snes = "sounds/jingle.ogg"
 nes = ""
 ```
 
+Since 0.6.2 `[sounds]` takes variables, so an option can swap the whole pack.
+
+**Theme music** (0.6.2): `music = "music/<name>.ogg"` top level in
+`theme.toml` loops background music on the launcher's screens. Takes a
+variable (`music = "$bgm"`: each option choice its own, or `""`); a view may
+set its own (`[view.<id>] music = ""` for silence). One OGG Vorbis up to
+8 MiB inside the theme, streamed through the sounds' SDL_mixer path (no new
+process); stops when a game, tool or module app opens and resumes after;
+follows the system volume (no own volume); the user toggles it in Settings ›
+Appearance › Theme music (on by default). The store installs `music/*.ogg`
+up to 8 MiB; sounds stay at 1 MiB each.
+
 ## 12. Test on a PC
 
 The launcher repository has a capture test that renders the real UI offscreen
@@ -1388,7 +1476,8 @@ cargo run --release -p archr-es2theme -- \
   `splash`, `{random}` video/picture, files outside the theme (`~/roms/...`,
   `:/...`), video inside the grid, tile `:selected`/`:videoplaying` states,
   `animateColor`, the name under grid tiles, `controllerActivity`, play
-  count. Release date becomes the year; hints use the launcher's letters.
+  count. Release date becomes the year; hints use the launcher's letters
+  (ES-DE themes: see the ES-DE hints bullet below).
   Elements ES draws without the theme naming them are not created.
 - ES-DE themes (0.6.0): files read variables first (`colorScheme`,
   `fontSize`, `language`), then `include`, views, `variant`, `aspectRatio`.
@@ -1400,7 +1489,30 @@ cargo run --release -p archr-es2theme -- \
   `.customCollections` left out). One video per screen: a background video
   becomes its still (`<name>-still.jpg`, ffmpeg on the PC); a GIF its first
   frame (`-still.png`); video with sound under another is dropped.
-  `clock`/`systemstatus` become one `status`.
+  `clock` becomes the text `${clock}` in the theme's style; `systemstatus`
+  a `systemstatus` element (0.6.2) with ES-DE's drawings
+  (`icons = "_esde/status"`), `color`, `font`, `align`, `gap`, `percent` and
+  (0.7.1) `entries` (`["wifi"]`), as two ES-DE elements with different
+  `entries`.
+- ES-DE hints: `helpsystem` becomes ES-DE style `hints` (0.6.2):
+  `icons = "_esde/help"`, `font`, `size`, `upper`, `gap`, `icon_gap`, with the
+  console's four hints (Play, Back, Favorite, Menu).
+- ES-DE details buttons (`actions` with `font`, `color`, `fill`,
+  `selected_color`, `selected_fill`, `align = "right"`, 0.6.2): placed where
+  there is truly free room; else in the hints' place (hints leave); else on
+  a band of the theme; never over the list, the art (video, cover, system
+  background) or a carousel. A narrow-selector theme's focus is its stroke
+  (`selected_bar = { w, h }`, 0.7.1), no block.
+- ES-DE texts: `defaultValue` becomes `${data|@phrase}` (0.6.2): `Unknown`,
+  `Never`, `Unplayed` become the console's phrases, which shrink down to
+  20 % and then fall back to the short form ("N/A", "Never"); other words
+  stay as written. Last played is `${game.last_played.never}`. A vertical
+  `container` becomes `long_text = "roll"`, a horizontal one `marquee`, both
+  with `container` (0.7.1). Converted themes use `font_hinting = "light"`
+  (ES-DE text measure) and Akrobat SemiBold (`_esde/Akrobat-SemiBold.ttf`).
+- `min_launcher` written: `0.5.0`, `0.6.0` with per-system vars,
+  `when.collection` or `opacity` 0 per choice/shape/system; `0.7.1` in every
+  ES-DE theme.
 - Store output: `archr-es2theme <in> <out> --store [--systems es_systems.cfg]
   --name --author --license --description "<en>" "<pt>"` keeps only the files
   `theme.toml` cites (and `logos/ systems/ videos/`), drops pictures/videos
@@ -1408,7 +1520,18 @@ cargo run --release -p archr-es2theme -- \
   box at 1024x768 +25 % (WebP/JPG q78; needs ImageMagick), re-encodes videos
   to <= 854x480 without sound (ffmpeg; over 10 MB total or 8 MB one: dropped,
   stills shown; kept video needs `min_launcher = "0.6.1"`) and writes the
-  store metadata. Check a folder with
+  store metadata. With `--systems` every row Arch R shows gets art in each
+  per-system art folder of the theme (logos, cards, backgrounds,
+  controllers): the theme's own by id or shared name (ES-DE's too:
+  `auto-lastplayed` for Recent, `auto-favorites` for Favorites), else one in
+  the theme's style (name in the theme font, in the ink that reads on the
+  others' background or the logos' shared color, over the default background
+  or the cards' average color, with their cut). Branded rows carry their
+  brand: itch.io (official logo, black or white), Music Player, Tools,
+  Modules (the default of a brandless module); a controller drawings folder
+  gets only the brand. An SVG folder gets real SVG (letters as outlines). A
+  theme with a color per system (`[system.<id>.vars]`) gives the new rows one
+  too (`parts/systems-archr.toml`). Check a folder with
   `ARCHR_STORE_CHECK=<out> cargo test -p archr-launcher --test store_check -- --nocapture`.
 - The result is a starting point: fonts, list row height and `${system}`
   pictures (the original's system names) often need hand fixes. Render it
@@ -1418,7 +1541,13 @@ cargo run --release -p archr-es2theme -- \
 ARCHR_ES2THEME_RENDER=<output folder> ARCHR_ES2THEME_SHOTS=/tmp/es-shots \
 cargo test -p archr-es2theme --test render
 # ARCHR_ES2THEME_CHOICES=option=choice,... picks theme options
+# ARCHR_ES2THEME_VIEW=<id> (or default) draws one view
+# ARCHR_ES2THEME_SIZES=640x480,1024x768 limits the sizes
 ```
+
+  The captures carry a real console's rows (collections, apps, Modules,
+  Moonlight, ScummVM, PICO-8 with a pictureless game, a game with a long
+  name and text).
 
   Then `scripts/precheck.py` and the device test, as for any theme.
 - License: the converter ships no art; it copies the original's art, fonts
@@ -1483,6 +1612,24 @@ version.").
   theme uses any of this.
 - `0.6.1`: the store installs the theme's `.mp4` (8 MB each); an image with
   `tint` and `radius` comes out in the `tint` color.
+- `0.6.2`: `${game.playcount}`, `${game.playtime}`, `gradient` on images,
+  `no_media` on views, `${game.date}`, `long_text = "clip"/"marquee"`,
+  `music` and `[sounds]` with variables, ES-DE style `hints` (`icons`,
+  `font`, `size`, `upper`, `gap`, `icon_gap`), `systemstatus`, `${clock}`,
+  `actions` with `font` and colors, the games screen's list or carousel on
+  the details screen, `${game.rating.short}`, row carousel `valign` and
+  `selected.margins`, per-system carousel/grid on the games screen and a
+  system value naming another variable, 64 choices per option and 256 KiB
+  per file, `whole_rows`/`counts`/`icons`/`favorite`/`selected.width` on the
+  list, `collections = "last"`, and on grids/carousels `selected.fill`,
+  `item.tint`, grid `item.w`/`h` and fractional `rows`. Older themes draw the
+  same; a theme using `selected.fill`, `item.tint` or `item.w` on a grid
+  declares 0.6.2.
+- `0.7.1`: `long_text = "roll"` and `container`, list `selected.bar` and
+  details buttons' `selected_bar`, `under` on the focus frame, `hide_zero`,
+  `item.text_w`, `systemstatus` `entries`, theme SVG drawings at the box's
+  size, a saved view the theme lacks opens its `default_view`. es2theme
+  writes 0.7.1 in every ES-DE theme.
 
 Which version installs: the latest GitHub release (by tag) if there is one,
 otherwise the default branch as it is. A new release turns the installed
@@ -1505,7 +1652,7 @@ What the store installs (everything else is silently dropped):
   files. A path with `..` or an absolute path refuses the whole theme.
 
 Limits: download 128 MB, installed content 192 MB, 5000 entries, 8 folder
-levels; sounds 1 MiB each; `theme.toml` 64 KiB. Aim far below: ~25 MB is
+levels; sounds 1 MiB each, `music/*.ogg` 8 MiB; `theme.toml` 256 KiB (64 KiB before 0.6.2). Aim far below: ~25 MB is
 quick on a console, pictures need not exceed 1024x768. A theme with video
 says `min_launcher = "0.6.1"`.
 
