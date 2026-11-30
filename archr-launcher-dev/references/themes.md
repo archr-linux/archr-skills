@@ -1596,7 +1596,7 @@ min_launcher = "0.2.0"    # older launchers refuse to install
 ```
 
 `min_launcher` is compared with the launcher **package** version
-(`CARGO_PKG_VERSION`, `0.7.1` today, `0.7.0` before, `0.2.0` since 20261126.6, `0.1.0` before), not with
+(`CARGO_PKG_VERSION`, `0.7.2` today, `0.7.0` before, `0.2.0` since 20261126.6, `0.1.0` before), not with
 the system version Settings shows (`v3.1.0 · …`) nor with the theme API number.
 A launcher below it refuses the install ("This theme needs a newer launcher
 version.").
