@@ -41,7 +41,7 @@ tick device items on their behalf.
 | `libGL.so.1: cannot open shared object file`; SDL GL context fails | libmali: `libGL.so` is `/dev/null`, SDL is the GLES-only build | GLES, gl4es + `libgl_ArchR.txt`, or `reqs: opengl` |
 | `kmsdrm not available` | sway holds the display | drop `SDL_VIDEODRIVER=kmsdrm` (ArchR SDL2 falls back anyway; `ARCHR_SDL_KMSDRM=1` forces it) |
 | no Vulkan GPU, `panvk is not well-tested on v7` | variable missing (libmali, or unset by the port) | fall back to GLES; never set the variable in the port |
-| 32-bit program cannot load `libvulkan.so.1` | no 32-bit Vulkan | build 64-bit |
+| 32-bit program finds no Vulkan device | GPU driver is panfrost (no 32-bit PanVK) | use libmali, or build 64-bit |
 | `/usr/lib/arm-linux-gnueabihf/libX.so` not found | links exist, the library does not | bundle it, or check `/usr/lib/compat` |
 | missing `libcrypto.so.1.1`, `libavcodec.so.58` ... | old Debian sonames | call `get_controls` (sets `LD_LIBRARY_PATH=/usr/lib/compat/`) |
 | black screen with gl4es on panfrost | `LIBGL_FB=4` (GBM) draws nothing under sway | source `libgl_ArchR.txt` (sets 3 on panfrost) |

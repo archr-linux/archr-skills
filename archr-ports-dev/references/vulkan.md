@@ -11,7 +11,7 @@ Available only with GPU driver **panfrost**. Driver: Mesa PanVK.
 | ICD library | `/usr/lib/libvulkan_panfrost.so` |
 | Implicit layer | `/usr/share/vulkan/implicit_layer.d/MangoHud.aarch64.json` |
 | Tools | `vulkaninfo`, `vkcube` (`vulkan-tools` 1.4.347), `vkmark` |
-| 32-bit | nothing: no `libvulkan` in `/usr/lib32` |
+| 32-bit | `/usr/lib32/libvulkan.so.1`; device only under libmali (`icd.d/mali_32.json`, since update 20261218.7) |
 
 ICD JSON on the console:
 
@@ -73,10 +73,14 @@ must not set it themselves.
 
 ## libmali
 
-No Vulkan device: the panfrost ICD is masked with `/dev/null` and
-`libmali.so.1` has no Vulkan entry point (`vk_icdGetInstanceProcAddr` is not
-exported). `vkCreateInstance` succeeds, `vkEnumeratePhysicalDevices` returns
-no device.
+Since 20261202 (64-bit) and 20261218.7 (32-bit) libmali is g29p1 with ARM's
+Vulkan driver: `Mali-G31`, `DRIVER_ID_ARM_PROPRIETARY`, apiVersion 1.3.303.
+ICDs `icd.d/mali.json` (library_arch 64, `/usr/lib/mali/libMaliVulkan.so.1`)
+and `icd.d/mali_32.json` (library_arch 32, `/usr/lib32/mali/...`). Wayland
+swapchains come from the implicit layer `VK_LAYER_window_system_integration`
+(`VkLayer_window_system_integration.json` / `_32.json`); `DISABLE_WSI_LAYER=1`
+turns it off. The panfrost ICD is masked with `/dev/null`; under panfrost the
+mali manifests are masked instead.
 
 ## Detection and fallback
 
