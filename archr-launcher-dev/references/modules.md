@@ -1,4 +1,4 @@
-# Modules reference (API 1 to 4)
+# Modules reference (API 1 to 5)
 
 Source of truth: `docs/modulos.md`,
 `crates/archr-launcher/src/modules/manifest.rs` (the validator) and
@@ -6,11 +6,13 @@ Source of truth: `docs/modulos.md`,
 examples: github.com/archr-linux/archr-module-bateria-detalhada (daemon) and
 archr-module-perfil-cpu (oneshot).
 
-API 4 (apps, section 15) is the newest API the launcher runs; modules of
-lower `api_version` still run. Sections 1 to 13 describe API 1 and 2. Use
+API 5 (system apps, section 16) is the newest API the launcher runs (launcher
+0.20.0); modules of lower `api_version` still run. Sections 1 to 13 describe API 1 and 2. Use
 API 3 (CPU tuning and detail pages, section 14) only with
-`api_version = 3` or higher, and API 4 only as section 15 lists it, with
-`api_version = 4`.
+`api_version = 3` or higher, API 4 only as section 15 lists it, with
+`api_version = 4`, and API 5 only as section 16 lists it, with
+`api_version = 5`. API 5 is not for new third-party apps: its allowlist has
+one entry (Arquivos), so a module author normally never needs it.
 
 ## Contents
 
@@ -29,6 +31,7 @@ API 3 (CPU tuning and detail pages, section 14) only with
 13. Pitfalls
 14. CPU tuning and detail pages (API 3)
 15. Apps (API 4)
+16. System apps (API 5)
 
 ## 1. Package layout
 
@@ -205,6 +208,7 @@ your permission". An update that asks for more shows only the new ones.
 | `system = ["boot-tuning"]` | `system.call` `tuning_status`/`tuning_set`/`cpu_offset`/`tuning_reset`: CPU and GPU voltages from the next boot, with an automatic return to stock | 3 |
 | `system = ["brightness"]` / `["volume"]` / `["wifi"]` / `["screenshot"]` | `system.call` of that action | 2 |
 | `launch = true` | `game.launch` right after the user picks one of the module's actions | 2 |
+| `files = true` | only with `runtime = "system"` (section 16): the system app reads and writes the user's files; amber, listed first | 5 |
 
 `config_read` keys: `system.language`, `system.timezone`,
 `system.cpugovernor`, `system.hostname`, `global.netplay.nickname`,
@@ -1023,3 +1027,53 @@ App pitfalls: a first screen that waits on the network (show a screen at once,
 fill it with `patch`); sending every cover at once (use `screen.visible`);
 an install request fired after the 5 s window; relying on `screen.confirm` to
 remove (the launcher asks itself).
+
+## 16. System apps (API 5)
+
+A system app is a program the system ships (today only **Arquivos**, whose code
+is in the `arch-player` package: `/usr/bin/start_archfiles.sh`). A module with
+the same id is a **codeless** package that only switches it on or off. The
+launcher never starts a process for it (no daemon, no oneshot, no sandbox, no
+`initialize`): its carousel row hands the screen to the start script, like a
+game, and shows the toast "Needs a system update" when the script is missing.
+
+```toml
+id = "arquivos"
+name = "Files"
+version = "1.0.0"
+api_version = 5
+
+[run]
+runtime = "system"
+entry = "arquivos"         # equal to id; must be on the allowlist compiled into the launcher
+
+[app]
+label = "Files"
+subtitle = "File manager"
+icon = "icons/folder-open.svg"
+
+[permissions]
+files = true
+```
+
+Validator rules (`manifest.rs`): `runtime = "system"` needs `api_version >= 5`;
+no `run.mode`; `entry` is on the allowlist (`archr_ui::apps::SYSTEM_APPS`:
+`arquivos` → `/usr/bin/start_archfiles.sh`) and equals `id`; `[app]` is
+required (`label`, `subtitle`, `icon`, no `home`/`art`); `files = true` is
+required and no other permission is allowed; `hooks`, `start`, `quick`,
+`settings`, `limits` are errors; `files` without the system runtime is an
+error; an ordinary module may not take a reserved id. `--check-module` accepts
+the codeless package.
+
+On/off: **on by default** (no record = on). An installed module's switch and
+consent decide; removing it from the Loja leaves a record with `enabled = false`
+(off) and never touches the system script. The launcher always writes the marker
+`/storage/.config/archr-launcher/system-apps` (one enabled id per line, atomic,
+only when the content changes): **missing = the default (on)**, **empty file =
+all off**. The player's `arquivos::installed` needs the start script and
+(marker missing or listing `arquivos`).
+
+`ARCHR_API_VERSION` given to module processes is the **launcher's** API (5), not
+the module's. Pitfalls: giving a system module code or a `run.mode`; adding
+other permissions; expecting the module to run anything; treating a missing
+marker as "off".
