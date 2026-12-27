@@ -1598,8 +1598,8 @@ min_launcher = "0.2.0"    # older launchers refuse to install
 ```
 
 `min_launcher` is compared with the launcher **package** version
-(`CARGO_PKG_VERSION`, `0.8.0` today, `0.7.0` before, `0.2.0` since 20261126.6, `0.1.0` before), not with
-the system version Settings shows (`v3.1.0 · …`) nor with the theme API number.
+(`CARGO_PKG_VERSION`, `0.21.0` today), not with
+the system version Settings shows (`v3.3.1 · …`) nor with the theme API number (3.1).
 A launcher below it refuses the install ("This theme needs a newer launcher
 version.").
 
@@ -1611,27 +1611,28 @@ version.").
   a video for another shape or with `opacity = 0` does not count as the
   screen's second; an element with `opacity = 0` is not drawn (a text used
   to show in full). es2theme writes `0.5.0`, or `0.6.0` when the converted
-  theme uses any of this.
+  theme uses any of this (`0.7.1` for every ES-DE theme, see below).
 - `0.6.1`: the store installs the theme's `.mp4` (8 MB each); an image with
   `tint` and `radius` comes out in the `tint` color.
-- `0.6.2`: `${game.playcount}`, `${game.playtime}`, `gradient` on images,
-  `no_media` on views, `${game.date}`, `long_text = "clip"/"marquee"`,
-  `music` and `[sounds]` with variables, ES-DE style `hints` (`icons`,
-  `font`, `size`, `upper`, `gap`, `icon_gap`), `systemstatus`, `${clock}`,
-  `actions` with `font` and colors, the games screen's list or carousel on
-  the details screen, `${game.rating.short}`, row carousel `valign` and
-  `selected.margins`, per-system carousel/grid on the games screen and a
-  system value naming another variable, 64 choices per option and 256 KiB
-  per file, `whole_rows`/`counts`/`icons`/`favorite`/`selected.width` on the
-  list, `collections = "last"`, and on grids/carousels `selected.fill`,
-  `item.tint`, grid `item.w`/`h` and fractional `rows`. Older themes draw the
-  same; a theme using `selected.fill`, `item.tint` or `item.w` on a grid
-  declares 0.6.2.
-- `0.7.1`: `long_text = "roll"` and `container`, list `selected.bar` and
-  details buttons' `selected_bar`, `under` on the focus frame, `hide_zero`,
-  `item.text_w`, `systemstatus` `entries`, theme SVG drawings at the box's
-  size, a saved view the theme lacks opens its `default_view`. es2theme
-  writes 0.7.1 in every ES-DE theme.
+- `0.6.2`: `${game.playcount}`, `${game.playtime}`, `${game.date}`,
+  `${game.rating.short}`, `${clock}`; `gradient` on an image; `no_media` in a
+  view; `long_text = "clip"/"marquee"`; `music` and `[sounds]` with
+  variables; ES-DE style `hints`; `systemstatus`; `actions` with `font` and
+  colors; the games screen's list or carousel also on the details screen;
+  `valign` and `selected.margins` on a row carousel; per-system carousel or
+  grid on the games screen and a system value naming another variable; 64
+  choices per option and 256 KiB per file; `whole_rows`, `counts`, `icons`,
+  `favorite` and `selected.width` on the list; `collections = "last"`;
+  `selected.fill`, `item.tint`, `item.w`/`h` in a grid and fractional
+  `rows`. A theme that uses `selected.fill`, `item.tint` or `item.w` in a
+  grid declares 0.6.2.
+- `0.7.1`: `long_text = "roll"` and `container`; `selected.bar` on the list
+  and `selected_bar` on the details buttons; `under` on the focus frame;
+  `hide_zero` on stars; `item.text_w`; `entries` on `systemstatus`; theme SVG
+  drawings at their box size; a saved view the theme lacks opens its
+  `default_view`. es2theme writes `0.7.1` for every ES-DE theme.
+- `0.8.0`: Settings with 12 root pages: `[settings.icon_colors]` with
+  `library`, `power` and `performance`. Nothing else changes in drawing.
 
 Which version installs: the latest GitHub release (by tag) if there is one,
 otherwise the default branch as it is. A new release turns the installed

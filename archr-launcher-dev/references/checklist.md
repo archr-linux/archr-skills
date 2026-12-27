@@ -132,9 +132,10 @@ Store
       optional `screenshots/1..3.png` 640×480 ≤ 2 MB.
 - [ ] Public repo, topic `archr-launcher-theme`, root = theme folder.
 - [ ] Optional metadata: `description` (≤ 200), `author`, `version`, `license`,
-      `min_launcher` (`0.1.0` or left out: it is the launcher package
-      version, not the system version v3.1.0, and anything higher refuses
-      the install).
+      `min_launcher` (the lowest launcher version whose features the theme
+      uses, see the table in `themes.md`, or left out: it is the launcher
+      package version, `0.21.0` today, not the system version v3.3.1, and
+      anything higher refuses the install).
 - [ ] Default branch pushed, then a release `v<version>` created (theme
       releases need no assets).
 - [ ] Installed once from the store on the device and checked again.
@@ -182,7 +183,7 @@ Store
 - [ ] Store opened on the device after **Refresh (Y)**: the card shows the new
       name and version, and the permissions screen opens.
 - [ ] Installed once from the store on the device.
-- [ ] Told the user: the "Reviewed by ArchR" badge is up to the maintainer
+- [ ] Told the user: the "Reviewed by ArcherOS" badge is up to the maintainer
       (issue at archr-linux/archr-modules with the release link), and any new
       package needs a new review.
 

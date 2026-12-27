@@ -1,11 +1,11 @@
 ---
 name: archr-launcher-dev
-description: Build, test and publish themes and modules for archr-launcher, the Rust + SDL2 front end of ArchR (640x480 reference design, also on 720x720 square and 480x320 screens), the Arch Linux distro for RK3326 handhelds such as the R36S. Use this skill whenever someone wants to create or change an ArchR theme (theme.toml, colors, fonts, views/layouts, 9-slice frames, decorations, sounds, console art, [aspect.square|classic|wide] layouts for other screen sizes), write an archr-launcher module (module.toml, JSON-RPC over stdin/stdout, Start menu tiles, widgets, Y-menu items, settings pages, permissions, launch.before, apps with screens and rom.install, art systems/app-<id>.png), debug why a theme key or module is ignored, or publish to the in-launcher Theme store or Module store (GitHub topics archr-launcher-theme / archr-launcher-module, releases, assets). Trigger even when the user just says "ArchR theme", "tema do ArchR", "R36S launcher skin", "module for the launcher" or "módulo do archr-launcher".
+description: Build, test and publish themes and modules for archr-launcher, the Rust + SDL2 front end of ArcherOS (formerly Arch R; 640x480 reference design, also on 720x720 square and 480x320 screens), the Arch Linux distro for RK3326 and RK3562 handhelds such as the R36S and the RG43V PRO. Use this skill whenever someone wants to create or change an ArcherOS theme (theme.toml, colors, fonts, views/layouts, 9-slice frames, decorations, sounds, console art, [aspect.square|classic|wide] layouts for other screen sizes), write an archr-launcher module (module.toml, JSON-RPC over stdin/stdout, Start menu tiles, widgets, Y-menu items, settings pages, permissions, launch.before, apps with screens and rom.install, art systems/app-<id>.png), debug why a theme key or module is ignored, or publish to the in-launcher Theme store or Module store (GitHub topics archr-launcher-theme / archr-launcher-module, releases, assets). Trigger even when the user just says "ArcherOS theme", "tema do ArcherOS", "ArchR theme", "tema do ArchR", "R36S launcher skin", "module for the launcher" or "módulo do archr-launcher".
 ---
 
 # archr-launcher themes and modules
 
-archr-launcher draws every screen of an ArchR handheld from a 640×480
+archr-launcher draws every screen of an ArcherOS handheld from a 640×480
 reference design, scaled to fit the real screen: 640×480 (R36S and most
 RK3326 handhelds), 720×720 (R36 Plus) and 480×320 (Odroid Go Advance, RGB10,
 RG351M); a 16:9 screen (1280×720 on the RK3562 handhelds) takes the 3:2 layout. A theme can change its layout per screen
@@ -36,6 +36,12 @@ the launcher:
   Since 20261125.21 the game's details can be a free screen too
   (`[[view.<id>.details.el]]`, or `base = "games"` + `remove`), with
   `kind = "actions"` (its buttons) and `long_text = "scroll"`.
+  Launcher 0.6.2 and 0.7.1 added what ES-DE themes need: `systemstatus`,
+  ES-DE style `hints`, text that slides or rolls (`long_text = "marquee"`,
+  `"roll"`, `container`), `${game.playcount}`, `${game.playtime}`,
+  `${game.date}`, `no_media`, `collections = "last"`, theme `music` and
+  many list, carousel and grid keys (`references/themes.md`, and the
+  `min_launcher` table in section 14).
   An EmulationStation theme can be converted into one on the PC with
   `archr-es2theme` (`references/themes.md`, section 12).
   Nothing in a theme is executed.
@@ -109,7 +115,7 @@ reads, the gamepad or the R36S speed.
    - Module: run `archr-launcher --check-module <folder>` (exit 0 = valid),
      then pipe JSON lines into the entry script by hand and read its stdout.
 3. **Test on the device.** Enable SSH on the handheld (Settings › Network ›
-   SSH; `ssh root@archr.local`), copy the folder to
+   Network services › SSH; `ssh root@archr.local`), copy the folder to
    `/storage/.config/archr-launcher/themes/<name>/` or
    `/storage/.config/archr-launcher/modules/<id>/`, then pick the theme in
    Settings › Appearance or enable the module in Settings › System › Modules.
@@ -123,8 +129,8 @@ reads, the gamepad or the R36S speed.
 
 ## Things to tell the user plainly
 
-- The "Reviewed by ArchR" badge (Revisado) in the Module store is given only by
-  the ArchR maintainer, by adding the exact package digest to a signed list.
+- The "Reviewed by ArcherOS" badge (Revisado) in the Module store is given only by
+  the ArcherOS maintainer, by adding the exact package digest to a signed list.
   Nobody can earn it by following rules, and publishing a new package removes
   it until the maintainer reviews again. Ask for it with an issue at
   `archr-linux/archr-modules` carrying the release link. Themes have no badge.
@@ -134,15 +140,17 @@ reads, the gamepad or the R36S speed.
   `gh release view v<version> --json assets -q '.assets[].name'`, fix with
   `gh release upload`, then press **Refresh (Y)** in the store, which reads
   every listed release again.
-- `min_launcher` is the launcher package version (`0.8.0` today; `0.2.0` since 20261126.6), not the
-  system version (v3.1.0) nor the theme API (3.1). A higher value makes the
+- `min_launcher` is the launcher package version (`0.21.0` today), not the
+  system version (v3.3.1) nor the theme API (3.1). Declare the lowest
+  version whose features the theme or module uses (table in
+  `references/themes.md`, section 14). A higher value makes the
   store refuse the theme or module; `precheck.py` flags it.
 - A passing `--check-module` or a nice capture does not prove the thing works
   on the handheld. Say so when you hand over the result, and list what still
   needs a device test.
 - Module isolation is enforced by systemd, not by the module's good manners:
   only its own folder, its data folder and what its permissions grant are
-  visible. Seccomp filters are not active on the current ArchR image. Never
+  visible. Seccomp filters are not active on the current ArcherOS image. Never
   promise more isolation than `references/modules.md` describes.
 
 ## Working rules

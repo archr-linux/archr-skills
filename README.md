@@ -1,12 +1,14 @@
 # archr-skills
 
-Agent skills for developing for [ArchR](https://github.com/archr-linux), the
-Arch Linux distro for RK3326 handhelds such as the R36S.
+Agent skills for developing for [ArcherOS](https://arch-r.io) (formerly ArchR,
+[archr-linux](https://github.com/archr-linux) on GitHub), the Arch Linux
+distro for RK3326 handhelds such as the R36S and for the RK3562 AISLPC
+consoles.
 
 | Skill | What it teaches |
 |---|---|
 | [`archr-launcher-dev`](archr-launcher-dev/SKILL.md) | Create, test and publish themes and modules for archr-launcher (Rust + SDL2; 640×480, 720×720 and 480×320 screens): `theme.toml`, views, `[aspect.*]` layouts per screen shape, frames, sounds, `module.toml`, the JSON-RPC protocol, permissions, the sandbox, and the Theme and Module store rules. |
-| [`archr-ports-dev`](archr-ports-dev/SKILL.md) | Build or adapt game ports for ArchR 3.1.0: where the graphics libraries live under the libmali and panfrost drivers, OpenGL ES, desktop GL and gl4es, Vulkan (PanVK 1.0, panfrost only), OpenCL, how a port declares that it needs panfrost, the PortMaster launch environment, and a test checklist. |
+| [`archr-ports-dev`](archr-ports-dev/SKILL.md) | Build or adapt game ports for ArcherOS 3.3.1: where the graphics libraries live under the libmali and panfrost drivers, OpenGL ES, desktop GL and gl4es, Vulkan (libmali 1.3 for 64 and 32 bit, PanVK 1.0), OpenCL, how a port declares that it needs panfrost or libmali, the compat libraries, the read-only `/usr` and the port compatibility mode, the PortMaster launch environment, how to read an error report, and a test checklist. |
 
 The skills follow the [Agent Skills](https://agentskills.io) format: a folder
 with a `SKILL.md` and the files it points to. Any coding assistant that reads
@@ -28,8 +30,8 @@ claude plugin marketplace add archr-linux/archr-skills
 claude plugin install archr@archr-skills
 ```
 
-Restart Claude Code. The skills load when you ask for an ArchR theme, module
-or port, and you can also call them as `/archr:archr-launcher-dev` and
+Restart Claude Code. The skills load when you ask for an ArcherOS (or ArchR) theme,
+module or port, and you can also call them as `/archr:archr-launcher-dev` and
 `/archr:archr-ports-dev`. To update:
 
 ```sh
@@ -77,8 +79,9 @@ archr-ports-dev/
 ## Limits
 
 The skill does not replace a test on the handheld, and it cannot give a module
-the "Reviewed by ArchR" badge: only the ArchR maintainer grants it after
-reading the package. The references describe archr-launcher with module API 4;
+the "Reviewed by ArcherOS" badge: only the ArcherOS maintainer grants it after
+reading the package. The references describe archr-launcher 0.21.0 with module
+API 5 and theme API 3.1;
 when the launcher changes, the launcher's `docs/temas.md` and `docs/modulos.md`
 win.
 

@@ -54,7 +54,7 @@ Python is not guaranteed; `runtime = "python3"` is refused.
 ```toml
 id = "battery-plus"            # [a-z0-9-]{3,40}, unique on the device
 version = "1.0.0"              # x.y.z, digits only
-api_version = 2                # 1 to 4
+api_version = 2                # 1 to 5
 min_launcher = "0.1.0"         # optional, x.y.z
 name = { en = "Battery plus", pt_BR = "Bateria+", es = "Batería+", ru = "Батарея+" }
 description = { en = "...", pt_BR = "...", es = "...", ru = "..." }
@@ -123,7 +123,10 @@ Needs `open` (an existing page id) or `action`, else it is dropped. Shows a
 live value under its title after `ui.update` to `tile:<id>`.
 
 **Start shortcut** `[[start.shortcuts]]`: same fields, 1 per module, 2 total,
-between Wi-Fi and Suspend. `ui.update` target `shortcut:<id>`.
+between Wi-Fi and Suspend. `ui.update` target `shortcut:<id>`. The row
+shows at most 8 and the launcher's 8 already fill it: the module's shortcut
+comes hidden in Settings › Appearance › **Start menu items** until the user
+turns it on there.
 
 **Start widget** `[[start.widgets]]`: same fields, 1 per module, 2 total. A 2×1
 block with icon and module name, a big value, a detail text and a bar:
@@ -240,9 +243,13 @@ on the current image:
   systemd-resolved DNS stub 127.0.0.53/54) and no address of the device itself.
 - Resources: `MemoryMax` = `memory_mb`, no swap, `TasksMax=16`,
   `CPUWeight=20`, `IOWeight=20`, `Nice=10`.
-- Seccomp is **not** active: the ArchR systemd is built without it, so
+- Seccomp is **not** active: the ArcherOS systemd is built without it, so
   `SystemCallFilter`, `RestrictAddressFamilies` and friends are not applied.
-  Do not claim syscall filtering.
+  Do not claim syscall filtering. The launcher asks `systemctl --version` for
+  up to three seconds; an inconclusive answer is checked by a test unit
+  running `true` before the module starts, only conclusive answers are
+  kept, and in doubt the filters stay and it asks again at the next start
+  (launcher 0.18.6).
 
 | mode | life | use for |
 |---|---|---|
@@ -453,7 +460,7 @@ enable it. Check every tile, widget, Y item, page and action; check that it
 keeps working after a game (stopped during the game, restarted after). Logs:
 `journalctl -u 'archr-mod-<id>*'`. A module that never starts with
 `status=217/USER` is on an image older than 2026-10-28 (missing
-`libnss_systemd`); update ArchR.
+`libnss_systemd`); update ArcherOS.
 
 ## 12. Publish to the Module store
 
@@ -509,7 +516,7 @@ the release is wrong (keys from `locales/en.toml`):
 | loose `module.toml` differs from the packaged one | "The package holds another module.toml than the one shown." (`modules.manifest_mismatch`) |
 | GitHub publishes no digest for the asset | "GitHub does not publish the package checksum; it was not installed." (`modules.no_digest`) |
 | package over 8 MB | "The module is larger than the store accepts." (`modules.too_big`) |
-| `api_version` above 4 or `min_launcher` above the launcher package (`0.8.0` today; not the system version v3.1.0) | "This module needs a newer launcher." (`modules.incompatible`) |
+| `api_version` above 5 or `min_launcher` above the launcher package (`0.21.0` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
 | no `preview.png` | no error; the permissions screen has no picture |
 
 The store keeps each repository's release and `module.toml` for an hour.
@@ -524,7 +531,7 @@ The store checks the SHA-256 GitHub publishes for the asset, requires the loose
 device; another repository with the same `id` is refused. The previous version
 is kept until the new one runs.
 
-**The "Reviewed by ArchR" badge**: only the ArchR maintainer grants it, by
+**The "Reviewed by ArcherOS" badge**: only the ArcherOS maintainer grants it, by
 reviewing the package and adding its repository and digest to a list signed
 with the project key (release of `archr-linux/archr-modules`). Reviewed modules
 come first and may auto-update when the user enables it and the update asks
@@ -560,8 +567,8 @@ launcher, `docs/modulos.md` section 8).
 - Tag `v1.0.0` with `version = "1.0.1"` in the manifest → `modules.bad_tag`.
 - Release without the loose `module.toml` (or a tarball named other than
   `<id>-<version>.tar.gz`) → "The release does not carry the module package."
-- `min_launcher = "3.1.0"` (the system version) → "needs a newer launcher":
-  the launcher package is `0.1.0`.
+- `min_launcher = "3.3.1"` (the system version) → "needs a newer launcher":
+  the launcher package is `0.21.0` today.
 - Repacking with `tar` from inside the folder → no `<id>/` prefix → refused.
 
 ## 14. CPU tuning and detail pages (API 3)
@@ -774,6 +781,8 @@ A module with `api_version = 4` can have **one app**: its own carousel item
 that opens full screens (catalog, detail, search) and can install games and
 ports into the library. The module describes; the launcher draws, with the
 theme's `games` and `details_*` layouts, at 640×480, 720×720 and 480×320.
+While an app is open the theme's background music stops; it comes back when
+the app closes.
 
 ### Manifest
 
