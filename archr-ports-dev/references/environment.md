@@ -21,11 +21,90 @@ emulator/core `portmaster`.
 4. `port_runtime_ready`: runtimes from `port.json` `attr.runtime` or
    `runtime="..."` lines; a missing one is fetched when online, otherwise the
    port is not started and a toast names it.
-5. Runs `${EMUPERF} /usr/bin/bash "<script>"` (`.appimage`: run directly).
-   `EMUPERF` pins to `SLOW_CORES` or `FAST_CORES`. Output:
-   `/var/log/exec.log`.
+5. `set_kill set "@port"`: the quit shortcut closes the port through
+   `archr-port-stop` (TERM to the script and everything it started,
+   gptokeyb included, then KILL to what is left).
+6. `PATH` starts with `/usr/lib/archr/port-shims`: `systemctl` answers a
+   start/stop/restart of the menu (`emustation`, PortMaster's installer)
+   with success and passes everything else to the real one; `love` runs
+   PortMaster's LÖVE 11.5 runtime (fetched with harbourmaster if missing).
+7. Tools view: for a script that names `/roms/tools`, `/roms2/tools` or
+   `/opt/system/Tools`, `/run/archr/tools` (= `/opt/system/Tools`) is built
+   from links to the `tools` folders of both cards plus `PortMaster`.
+8. `port_render_driver`: under libmali (`/sys/module/mali_kbase`) exports
+   `SDL_RENDER_DRIVER=opengles2` unless set (SDL2's desktop `opengl`
+   renderer crashed PortMaster on its first draw).
+9. Compatibility mode decision (`archr-compat-debian would-use`, see below).
+10. Runs `${EMUPERF} archr-port-ro /usr/bin/bash "<script>"` (`.appimage`:
+    run directly through `archr-port-ro`). `EMUPERF` pins to `SLOW_CORES` or
+    `FAST_CORES`. Output: `/var/log/exec.log`.
+11. Afterwards `archr-error-report port RC SECONDS OFFSET SCRIPT` reads the
+    run's output (see `checklist.md`).
 
 Everything runs as root. `HOME=/storage`.
+
+## Read-only /usr (`archr-port-ro`)
+
+The port gets its own mount namespace (`unshare --mount --propagation
+slave`) with `/usr` rbind-mounted and remounted read-only. The binds inside
+`/usr` (gpudriver's libmali files, `/dev/null` over `libGL.so`) stay; the
+port's folder, `/storage`, `/tmp` and `/run` stay writable; squashfs
+runtimes the port mounts live and die in that namespace. Cost about 0.08 s.
+`ports.protect_system=0` in `system.cfg` turns it off; without mount
+namespaces the port runs as before. Reason: a port running as root removed
+`libjpeg.so.8` and the launcher no longer started. `archr-lib-repair`
+reinstalls the owner package of a library the launcher or sway misses.
+
+## /tmp/wayland-1
+
+Since update 20261227.13 `sway.sh` links `/tmp/wayland-1` to
+`$XDG_RUNTIME_DIR/wayland-1` before sway starts, so ports that export
+`XDG_RUNTIME_DIR=/tmp` (LEGO Batman, PSPverse, Don't Starve, N.O.V.A. HD)
+find the compositor. Ports should still leave `XDG_RUNTIME_DIR` alone.
+
+## Port compatibility (Debian runtime)
+
+`archr-compat-debian` runs a port made for a Debian system inside a Debian
+13 (trixie) arm64 runtime: a read-only squashfs checked by the SHA256 in
+`/usr/share/archr/compat-debian/manifest`, downloaded once to
+`/storage/.cache/compat-debian`, with a writable overlay per image version
+for packages ports install (apt works inside). `run` makes a private mount
+and PID namespace, binds `/dev`, `/sys`, `/run`, `/tmp`, `/storage`, and the
+system's `/usr` read-only on `/.host/usr`; GL, GBM and SDL2 are the
+system's; system programs (gptokeyb, systemctl) run with the system loader.
+Inside, `CFW_NAME` is `Debian GNU/Linux`, so ports source
+`mod_Debian GNU/Linux.txt` (shipped next to `mod_ArchR.txt`; only the
+westonwrap part applies there). `runemu.sh` builds the pad mapping outside
+before entering.
+
+When it is used (first match wins):
+
+- `system.cfg`: `ports["Name.sh"].compat=debian|on|1` (yes),
+  `native|off|0` (no); `ports.compat=off` (never, for all).
+- Marks in `/storage/.cache/compat-debian/wanted/` and `no/`.
+- `/usr/share/archr/compat-debian/ports.list` (globs on the script name).
+- An `apt-get` in the script.
+
+After a normal run, `port_compat_learn` marks the port `wanted` when the
+output matches `error while loading shared libraries`, a `GLIBC_2.41`+
+symbol not found, `apt-get|apt|dpkg: not found` or `ModuleNotFoundError`,
+unless the output or the port's own logs say it had no internet for its
+own downloads. A port that fails inside the runtime too is marked `no` for
+good. Without network the runtime cannot be fetched and the port is not
+started (a toast says so). User-facing name: "Port compatibility" /
+"Compatibilidade de ports" (Settings › Games › Port compatibility).
+
+## Leaving a port
+
+- Quit shortcut: `L1 + SELECT + START` by default (`key.hotkey.a`,
+  `hotkey.exit`, `hotkey.exit.enabled` in `system.cfg`), handled by
+  `input_sense` -> `archr-port-stop`.
+- `FN` held alone 3 s (`hotkey.rescue.enabled=1`): `archr-rescue` closes
+  whatever is in front (game, port, app) and brings the launcher back, for a
+  black or frozen screen. Any other button while FN is held cancels it.
+- `FN` then `POWER` held 3 s (`hotkey.poweroff.enabled=1`):
+  `archr-safe-poweroff`, saves and closes the game, syncs and unmounts.
+- A port should still exit on its own and call `pm_finish`.
 
 ## PortMaster variables (sourced `control.txt` on an R36S)
 
@@ -61,7 +140,10 @@ GPTOKEYB2=" env LD_PRELOAD=/roms/ports/PortMaster/libinterpose.aarch64.so /roms/
 `GODOT2_OPTS="-r ${DISPLAY_WIDTH}x${DISPLAY_HEIGHT} -f"`,
 `GODOT_OPTS="--resolution ${DISPLAY_WIDTH}x${DISPLAY_HEIGHT} -f"`; preloads
 `/usr/lib/libluajit-5.1.so.2` for Solarus runtimes; makes westonwrap think
-it is on ROCKNIX (nested Weston under sway); defines `pm_platform_helper`.
+it is on ROCKNIX (nested Weston under sway; `CFW_NAME` is not exported to
+the game) and closes a PortMaster message box left above the game; defines
+`pm_platform_helper` (closes PortMaster's dialog when `${PM_PIPE:-}` exists,
+safe under `set -u`, then `portmaster_sway_fullscreen.sh <basename>`).
 
 ## System environment (`/etc/profile`, every process)
 
@@ -112,6 +194,10 @@ console.)
 | `/run/archr/roms2` | ROM folder of the second card, when present |
 | `/storage` | `$HOME`; games write dot folders here |
 | `/var/log/exec.log` | last launch output |
+| `/storage/.cache/error-reports/{queue,sent}/` | error reports of failed runs |
+| `/storage/roms/relatorios/` | diagnostic report zips (Settings › System › Diagnostics, or FN + L1 + R1 held 3 s) |
+| `/opt/system/Tools` -> `/run/archr/tools` | tools view built for scripts that use it |
+| `/storage/.cache/compat-debian/` | Debian runtime image, its layer and the wanted/no marks |
 
 `/storage` is ext4 (`/dev/mmcblk1p3`), root is ext4, `/flash` is vfat ro.
 

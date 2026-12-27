@@ -58,8 +58,8 @@ from `locales/en.toml` and `locales/pt_BR.toml`):
 
 - title `{name} needs the panfrost driver` / `{name} precisa do driver panfrost`
   (`{name}` is the game title in the list);
-- body `This game uses OpenGL, which the current GPU driver (libmali) does not have.`;
-- note `The switch applies to the whole system and the console restarts. To go back: Settings › System › GPU driver.`;
+- body `This game runs only on the Panfrost GPU driver; the current one (libmali) cannot run it.`;
+- note `The switch applies to the whole system and the console restarts. To go back: Settings › Performance › GPU driver.`;
 - A = `Switch and restart` (`Trocar e reiniciar`): sets the GPU setting to
   `panfrost` through the same path as the settings page (`gpudriver`), then
   reboots; on failure a banner says the setting failed. B cancels; the port
@@ -80,8 +80,8 @@ Preferred: in the port's `port.json` (PortMaster format, installed at
 ```
 
 `name` must equal the package name in the script header. Any port that needs
-desktop GL or Vulkan-only rendering uses this; the dialog text still says
-"OpenGL".
+desktop GL (without gl4es) uses this. A Vulkan-only port does not need it
+on the RK3326, where libmali has Vulkan 1.3.
 
 For catalogue ports whose `port.json` does not say it but that fail on
 libmali: ArchR's list, source
@@ -91,5 +91,17 @@ on archr-linux/Arch-R; the installed copy is replaced by updates. Current
 entries: `bzflag.zip` (segfault in libmali's GLES1 `glDrawArrays`),
 `a7xpg.zip` (gl4es on libmali aborts or draws without the tunnel).
 
-A port that needs **libmali** (OpenCL, or a libmali-only bug) has no
-equivalent mechanism; it must check `/dev/mali0` and tell the user.
+## Declaring that a port needs libmali
+
+The reverse list is `/usr/share/archr/portmaster/libmali.txt` (source
+`projects/ArchR/packages/apps/portmaster/share/libmali.txt`, same format as
+`panfrost.txt`; `panfrost::needs_libmali`). When a listed port starts from
+the Ports list and panfrost is bound, the launcher shows
+`{name} needs the libmali driver` / `This game runs only on the libmali GPU
+driver; the current one (Panfrost) cannot run it.` and offers the switch.
+It is for builds that ask for an OpenGL ES 2.0 context and draw through
+gl4es, which crashes in its own `eglGetDisplay` or draws nothing on
+panfrost. Current entry: `billyfrontier.zip`. There is no `port.json` field
+for it; a port that needs libmali for another reason (OpenCL) must check
+`/dev/mali0` and tell the user, and can be proposed for the list through an
+issue.

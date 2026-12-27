@@ -78,3 +78,11 @@ Exported by `999-export`: `MALI_WAYLAND_AFBC` (value `0` on the R36S),
   `/dev/dri/renderD128` (mode 666). libmali node: `/dev/mali0`.
 - Screen on the R36S: 640x480 (`DISPLAY_WIDTH`, `DISPLAY_HEIGHT` from
   PortMaster's `device_info.txt`).
+- `/tmp/wayland-1` links to the compositor socket (since update
+  20261227.13), for ports that export `XDG_RUNTIME_DIR=/tmp`.
+- Under libmali `runemu.sh` exports `SDL_RENDER_DRIVER=opengles2` for ports
+  that set none: SDL2's 2D renderer otherwise picks `opengl`, which libmali
+  does not have, and crashes on the first draw.
+- On panfrost, Mesa's glthread is on for every program except sway
+  (`/usr/share/drirc.d/01-archr-panfrost-glthread.conf`); `PAN_NO_GLTHREAD=1`
+  or `mesa_glthread=false` turns it off.

@@ -1,4 +1,4 @@
-# Libraries on ArchR 3.1.0 (RK3326)
+# Libraries on ArcherOS 3.3.1 (RK3326)
 
 ## Architecture
 
@@ -21,9 +21,10 @@
 | wayland-egl | `libwayland-egl.so.1` | mali (mounted) | wayland 1.25 |
 | GL (desktop) | `libGL.so.1`, `libOpenGL.so.0`, `libGLX.so.0` (libglvnd 1.7.0) | `/dev/null` mounted over `libGL.so` | Mesa |
 | DRI | `/usr/lib/dri/panfrost_dri.so`, `/usr/lib32/dri/panfrost_dri.so` | unused | used |
-| Vulkan loader | `/usr/lib/libvulkan.so.1` (1.4.354); none in `/usr/lib32` | present, no device | present |
-| Vulkan ICD | `/usr/share/vulkan/icd.d/panfrost_icd.armv8-a+crc+fp+simd.json` -> `/usr/lib/libvulkan_panfrost.so` | `/dev/null` mounted over it | active |
-| libmali | `/usr/lib/libmali.so.1` -> `libmali.so.1.9.0`, same in `/usr/lib32`; also `libmali-bifrost-g31-g24p0-wayland-gbm.so` | used | present but unusable (no `/dev/mali0`) |
+| Vulkan loader | `/usr/lib/libvulkan.so.1`, `/usr/lib32/libvulkan.so.1` (1.4.354) | used, 64 and 32 bit | used, 64 bit |
+| Vulkan ICD, libmali | `icd.d/mali.json` -> `/usr/lib/mali/libMaliVulkan.so.1`, `icd.d/mali_32.json` -> `/usr/lib32/mali/libMaliVulkan.so.1`; layer `implicit_layer.d/VkLayer_window_system_integration.json` / `_32.json` | active | `/dev/null` mounted over them |
+| Vulkan ICD, PanVK | `/usr/share/vulkan/icd.d/panfrost_icd.armv8-a+crc+fp+simd.json` -> `/usr/lib/libvulkan_panfrost.so` | `/dev/null` mounted over it | active |
+| libmali | `/usr/lib/libmali.so.1` and `/usr/lib32/libmali.so.1`, g29p1 (LibMali Next, from JeffyCN's mirrors) on 64 and 32 bit; kernel driver `mali_kbase` r54p3 | used | present but unusable (no `/dev/mali0`) |
 | OpenCL | `/usr/lib/mali/libMaliOpenCL.so.1`, `/usr/lib32/mali/libMaliOpenCL.so.1`; ICD `/etc/OpenCL/vendors/mali.icd` | see `opencl.md` | none |
 
 The files in `/usr/lib/mali` and `/usr/lib32/mali` are small forwarders
@@ -47,8 +48,13 @@ A mount over a link lands on the file it points to, so `/usr/lib/libEGL.so`
 `libMaliOpenCL.so.1` has no counterpart in `/usr/lib`, so that mount fails
 and OpenCL stays only in `/usr/lib/mali`.
 
-panfrost: no mounts (it removes any left), and masks
-`/usr/share/vulkan/icd.d/mali.json` if it exists (it does not on RK3326).
+panfrost: no mounts (it removes any left), and masks libmali's Vulkan
+manifests with `/dev/null`: `icd.d/mali.json`, `icd.d/mali_32.json` and
+`implicit_layer.d/VkLayer_window_system_integration*.json`.
+
+RK3562: 64-bit libmali is g29p1 with Vulkan 1.3; 32-bit stays on g24p0
+(OpenGL ES only, no `mali_32.json`), because the 32-bit g29p1 faulted in its
+GLSL linker there.
 
 pacman hooks run `archr-gpu-bind unbind|bind` and `archr-sdl-bind
 unbind|bind` around transactions that touch these packages, so updates do
@@ -83,15 +89,32 @@ Also reachable as `/lib/...`. They only redirect; a library missing from
 
 ## /usr/lib/compat
 
-53 files from PortMaster's compat set plus `portmaster-compat-libs`
-(Debian 11 sonames): `libavcodec.so.58`, `libavformat.so.58`,
-`libavutil.so.56`, `libswscale.so.5`, `libswresample.so.3`,
-`libcrypto.so.1.1`, `libjpeg.so.62`, `libvpx.so.6`, `libwebp.so.6`,
-`libx264.so.155/.160`, `libx265.so.176/.192`, `libcodec2.so.0.8.1/.0.9`,
-`libFLAC.so.8`, `libbluray.so.2`, `libva*.so.2`, `librsvg-2.so.2` and
-others. PortMaster's `get_controls` sets `LD_LIBRARY_PATH=/usr/lib/compat/`.
-`ls /usr/lib/compat` on the console for the full list.
+PortMaster's compat set (from `archr-linux/packages` `compat.zip`, minus
+its `libcrypto.so.1.1`) plus ArcherOS packages. PortMaster's `get_controls`
+sets `LD_LIBRARY_PATH=/usr/lib/compat/`; at boot `archr-compat-symlinks`
+(`archr-compat-libs.service`) also links each `/usr/lib/compat/*.so*` into
+`/usr/lib` when the system has no library of that soname, so runtimes that
+ignore `clibs` find them. `ls /usr/lib/compat` on the console for the full
+list.
 
-Also installed for ports: 32-bit `libssl 1.1` (`lib32-openssl11`),
-`lib32-libzip`, `physfs`, Arch's `libluajit-5.1.so.2` (mod_ArchR.txt
-preloads it for Solarus runtimes), box86/box64.
+| Library | Package (location) | Why |
+|---|---|---|
+| `libavcodec.so.58`, `libavformat.so.58`, `libavutil.so.56`, `libswscale.so.5`, `libswresample.so.3`, `libvpx.so.6`, `libwebp.so.6`, `libx264.so.155/.160`, `libx265.so.176/.192`, `libcodec2.so.0.8.1/.0.9`, `libFLAC.so.8`, `libbluray.so.2`, `libva*.so.2`, `librsvg-2.so.2`, ... | compat zip, `portmaster-compat-libs`, `compat-x264`, `compat-x265`, `compat-codec2` | Debian 11 sonames |
+| `libjpeg.so.62` | `compat-libjpeg62` | classic libjpeg ABI (the system has `libjpeg.so.8`) |
+| `libssl.so.1.1`, `libcrypto.so.1.1` (1.1.1w) | `openssl11` (`/usr/lib/compat`), `lib32-openssl11` (`/usr/lib32`) | Monster Hunter Tri; 32-bit `libzip.so.5` |
+| `libzip.so.5` (32-bit) | `lib32-libzip` (`/usr/lib32`) | 32-bit gmloader |
+| `libSDL3.so.0` (3.4.20) | `SDL3` | ports built against SDL3 (Dusklight) |
+| `libphysfs.so.1` (3.2.0) | `physfs` | Solarus runtimes |
+| `libfmt.so.10` (10.2.1) | `libfmt-so10` (`/usr/lib`, next to fmt 9) | PvZ Portable |
+| `libtinyxml2.so.10` | `tinyxml2-so10` (`/usr/lib`) | Ship of Harkinian HD |
+| `libsndio.so.7`, `libbsd.so.0`, `libmd.so.0` | `compat-sndio`, `compat-libbsd`, `compat-libmd` (`/usr/lib/compat`, linked into `/usr/lib`) | SDL2 ports built on Debian 13 or Arch |
+| `libisl.so.22`, `libmpfr.so.6`, `libmpc.so.3` | `compat-libisl22`, `compat-libmpfr6`, `compat-libmpc3` (`/usr/lib/compat`, linked into `/usr/lib`) | ports that run their own gcc (Render96ex's `cc1`) |
+
+All of them are pulled by the `portmaster` package (`PKG_DEPENDS_TARGET` for
+images, `PKG_PACMAN_DEPENDS` for updating consoles). Rule: when a port needs
+a library a regular Linux system has and ArcherOS lacks, the fix is a new
+package like these, shipped in an update; the port is not changed.
+
+Also installed for ports: Arch's `libluajit-5.1.so.2` (mod_ArchR.txt
+preloads it for Solarus runtimes), `libjpeg.so.8` (Weston in westonwrap),
+box86/box64.

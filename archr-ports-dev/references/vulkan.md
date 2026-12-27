@@ -1,8 +1,14 @@
-# Vulkan on ArchR 3.1.0
+# Vulkan on ArcherOS 3.3.1
 
-Available only with GPU driver **panfrost**. Driver: Mesa PanVK.
+Both GPU drivers have Vulkan on the RK3326's Mali-G31:
 
-## Files
+- **libmali** (default, LibMali Next): Arm's driver, Vulkan 1.3, 64- and
+  32-bit (see [libmali](#libmali) below).
+- **panfrost**: Mesa PanVK, Vulkan 1.0, 64-bit only (this section).
+
+On the RK3562 (Mali-G52) libmali's Vulkan 1.3 is 64-bit only.
+
+## Files (panfrost)
 
 | | |
 |---|---|
@@ -60,8 +66,8 @@ report another version. The features are not there; experiments only.
 `panvk is not well-tested on v7, pass PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1 ...`;
 the loader then reports `Failed to detect any valid GPUs`.
 
-ArchR 3.1.0 exports it from `/etc/profile.d/041-panfrost` (source:
-`distribution/projects/ArchR/packages/hardware/quirks/profile.d/041-panfrost`):
+ArcherOS exports it from `/etc/profile.d/041-panfrost` (source:
+`projects/ArchR/packages/hardware/quirks/profile.d/041-panfrost`):
 
 ```sh
 [ -d /sys/module/panfrost ] && export PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
@@ -78,8 +84,11 @@ Vulkan driver: `Mali-G31`, `DRIVER_ID_ARM_PROPRIETARY`, apiVersion 1.3.303.
 ICDs `icd.d/mali.json` (library_arch 64, `/usr/lib/mali/libMaliVulkan.so.1`)
 and `icd.d/mali_32.json` (library_arch 32, `/usr/lib32/mali/...`). Wayland
 swapchains come from the implicit layer `VK_LAYER_window_system_integration`
-(`VkLayer_window_system_integration.json` / `_32.json`); `DISABLE_WSI_LAYER=1`
-turns it off. The panfrost ICD is masked with `/dev/null`; under panfrost the
+(`VkLayer_window_system_integration.json` / `_32.json`, package
+`vulkan-wsi-layer`, built for aarch64 and armhf); `DISABLE_WSI_LAYER=1`
+turns it off. Since update 20261227.1 the layer presents without blocking
+the application when there is no explicit sync, so a GPU-bound program no
+longer waits for each frame to finish before it goes on. The panfrost ICD is masked with `/dev/null`; under panfrost the
 mali manifests are masked instead.
 
 ## Detection and fallback
@@ -98,18 +107,19 @@ Any failure -> start the GLES renderer.
 Shell:
 
 ```bash
-if [ -d /sys/module/panfrost ] && vulkaninfo --summary >/dev/null 2>&1; then
+if vulkaninfo --summary >/dev/null 2>&1; then
   RENDERER=vulkan
 else
   RENDERER=gles
 fi
 ```
 
-Exit status measured on the R36S (panfrost): 1 without the variable, 0 with
-it.
+`vulkaninfo` is 64-bit. Exit status measured on the R36S (panfrost): 1
+without the variable, 0 with it. A 32-bit port checks in its own code.
 
-Vulkan-only port: declare the panfrost requirement (`panfrost.md`) and make
-the binary 64-bit.
+Vulkan-only port: no panfrost requirement is needed on the RK3326 (libmali
+has Vulkan 1.3); check the extensions and features on the driver it runs
+on. Make it 64-bit if it must also run on the RK3562.
 
 ## Field results (R36S, panfrost, Mesa 26.2.7)
 
@@ -122,11 +132,16 @@ Emulators default to GLES. Settings › Games › Renderer sets
 `graphics_backend` (`opengl` or `vulkan`) per system:
 
 - RetroArch: `setsettings.sh` `set_ra_videodriver` writes
-  `video_driver = vulkan`, or `gl` with a log line when panfrost is not
-  loaded.
-- PPSSPP standalone: `start_ppsspp.sh` -> `GraphicsBackend = 3 (VULKAN)`.
-- Flycast standalone: `start_flycast.sh` -> `pvr.rend = 4`.
-- Both standalone scripts turn `vulkan` into `opengl` when
-  `/sys/module/panfrost` is absent.
+  `video_driver = vulkan` only when panfrost is loaded; under libmali, and
+  for cores that run in the 32-bit RetroArch, it stays `gl` with a log line.
+  The 3DS core (`azahar`) always gets `vulkan`.
+- PPSSPP and Archer-3000 standalone: `GraphicsBackend = 3 (VULKAN)` when
+  the GPU driver has Vulkan (PanVK, or libmali with `mali.json` and the WSI
+  layer) and the SDL2 in use has Vulkan; otherwise OpenGL.
+- Flycast and ArcherFly standalone: `pvr.rend = 4` under the same driver
+  check; ArcherFly defaults to Vulkan when nothing is set.
+- Mupen64Plus standalone (RK3326): `n64.video_plugin=rmg_parallel` loads
+  the ParaLLEl-RDP Vulkan plugin with ParaLLEl-RSP (beta; falls back to
+  GLideN64 without libmali's Vulkan ICD and WSI layer).
 
 Not relevant to ports, which pick their renderer themselves.
