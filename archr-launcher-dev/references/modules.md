@@ -32,6 +32,7 @@ one entry (Arquivos), so a module author normally never needs it.
 14. CPU tuning and detail pages (API 3)
 15. Apps (API 4)
 16. System apps (API 5)
+17. A folder of its own in the ROMs (API 6, `roms_folder`)
 
 ## 1. Package layout
 
@@ -211,6 +212,7 @@ your permission". An update that asks for more shows only the new ones.
 | `system = ["boot-tuning"]` | `system.call` `tuning_status`/`tuning_set`/`cpu_offset`/`tuning_reset`: CPU and GPU voltages from the next boot, with an automatic return to stock | 3 |
 | `system = ["brightness"]` / `["volume"]` / `["wifi"]` / `["screenshot"]` | `system.call` of that action | 2 |
 | `launch = true` | `game.launch` right after the user picks one of the module's actions | 2 |
+| `roms_folder = true` | `/storage/roms/<id>/`, the module's own and writable, made before it runs and seen by the PC (Samba, HTTP); the rest of the ROMs stays as `read` grants it (section 17); amber with `net` | 6 |
 | `files = true` | only with `runtime = "system"` (section 16): the system app reads and writes the user's files; amber, listed first | 5 |
 
 `config_read` keys: `system.language`, `system.timezone`,
@@ -271,7 +273,7 @@ on the current image:
 
 Environment: `HOME` and `ARCHR_MODULE_DATA` (writable), `ARCHR_MODULE_DIR`
 (code, read-only), `ARCHR_MODULE_SETTINGS`, `ARCHR_MODULE_SECRETS` (only with
-secret rows), `ARCHR_MODULE_ID`, `ARCHR_API_VERSION`,
+secret rows), `ARCHR_MODULE_ROMS` (only with `roms_folder`), `ARCHR_MODULE_ID`, `ARCHR_API_VERSION`,
 `ARCHR_LAUNCHER_VERSION`, `ARCHR_LANG`, `ARCHR_DEVICE`. `PATH` is the
 system's; do not assume tools beyond the base system, `sh`, `bash` and `jq`.
 
@@ -1086,3 +1088,33 @@ all off**. The player's `arquivos::installed` needs the start script and
 the module's. Pitfalls: giving a system module code or a `run.mode`; adding
 other permissions; expecting the module to run anything; treating a missing
 marker as "off".
+
+## 17. A folder of its own in the ROMs (API 6, `roms_folder`)
+
+Launcher 0.21.22 (API 6). For files the user swaps with a PC (export and
+import a profile, say):
+
+```toml
+api_version = 6
+min_launcher = "0.21.22"
+
+[permissions]
+roms_folder = true
+```
+
+- The folder is `/storage/roms/<id>/` (`ARCHR_MODULE_ROMS`), made by the
+  launcher before the module runs, owned by the module's user, mode 0755:
+  the PC's shares read and write it as the system.
+- Only it is writable. Without `read = ["roms"]` the module sees nothing else
+  of the ROMs; with it the rest stays read-only (`BindReadOnlyPaths`, the own
+  folder bound over it with `BindPaths`). `backup`/`backups` stay hidden.
+- An `id` that is a catalog system's folder (`gb`, `snes`...), an alias
+  (`bios`, `screenshots`) or `backup`/`backups` never gets it, nor a folder
+  already there that is not the module's: the module does not run (the
+  launcher's log says why). Removing the module keeps the folder.
+- `api_version = 5` or less with `roms_folder` is refused.
+
+```sh
+#!/bin/sh
+cp "$ARCHR_MODULE_DATA/profile.json" "$ARCHR_MODULE_ROMS/profile.json"
+```
