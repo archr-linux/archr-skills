@@ -209,7 +209,8 @@ your permission". An update that asks for more shows only the new ones.
 | `system = ["cpu-profile"]` | may choose the CPU governor of one launch in `launch.before` | 2 |
 | `system = ["cpu-tune"]` | may choose the CPU ceiling of one launch in `launch.before`; gets `perf` in `game.ended` (section 14) | 3 |
 | `system = ["perf-limits"]` | `system.call` `cpu_max`/`gpu_max` set the ceilings of every game (kept after a restart), `gpu_bench` runs the GPU benchmark | 3 |
-| `system = ["boot-tuning"]` | `system.call` `tuning_status`/`tuning_set`/`cpu_offset`/`tuning_reset`: CPU and GPU voltages from the next boot, with an automatic return to stock | 3 |
+| `system = ["boot-tuning"]` | `system.call` `tuning_status`/`tuning_set`/`cpu_offset`/`uv_test`/`tuning_reset`: CPU and GPU voltages (RK3326: the CPU ones at once), with an automatic return to stock | 3 |
+| `system = ["ddr-speed"]` | `system.call` `ddr_status`/`ddr_set`/`ddr_test`: the RAM's speed, at once (launcher 0.22.0) | 3 |
 | `system = ["brightness"]` / `["volume"]` / `["wifi"]` / `["screenshot"]` | `system.call` of that action | 2 |
 | `launch = true` | `game.launch` right after the user picks one of the module's actions | 2 |
 | `roms_folder = true` | `/storage/roms/<id>/`, the module's own and writable, made before it runs and seen by the PC (Samba, HTTP); the rest of the ROMs stays as `read` grants it (section 17); amber with `net` | 6 |
@@ -518,7 +519,7 @@ the release is wrong (keys from `locales/en.toml`):
 | loose `module.toml` differs from the packaged one | "The package holds another module.toml than the one shown." (`modules.manifest_mismatch`) |
 | GitHub publishes no digest for the asset | "GitHub does not publish the package checksum; it was not installed." (`modules.no_digest`) |
 | package over 8 MB | "The module is larger than the store accepts." (`modules.too_big`) |
-| `api_version` above 5 or `min_launcher` above the launcher package (`0.21.0` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
+| `api_version` above 5 or `min_launcher` above the launcher package (`0.22.2` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
 | no `preview.png` | no error; the permissions screen has no picture |
 
 The store keeps each repository's release and `module.toml` for an hour.
@@ -570,7 +571,7 @@ launcher, `docs/modulos.md` section 8).
 - Release without the loose `module.toml` (or a tarball named other than
   `<id>-<version>.tar.gz`) → "The release does not carry the module package."
 - `min_launcher = "3.3.1"` (the system version) → "needs a newer launcher":
-  the launcher package is `0.21.0` today.
+  the launcher package is `0.22.2` today.
 - Repacking with `tar` from inside the folder → no `<id>/` prefix → refused.
 
 ## 14. CPU tuning and detail pages (API 3)
@@ -645,39 +646,72 @@ Example: `archr-linux/archr-module-desempenho`.
 
 ### `system = ["boot-tuning"]`
 
-CPU and GPU voltages, and two extra CPU steps (1200, 1296 MHz), from the
-next boot. The image's `archr-boot-tuning` writes
-`/flash/overlays/tuning.dtbo` (never the system DTB) and lists it in
-`extlinux.conf`. Values are µV in the regulator's 12.5 mV steps; the
-launcher checks the shape, the script checks every step against the stock
-table.
+CPU and GPU voltages, and two extra CPU steps (1200, 1296 MHz). The image's
+`archr-boot-tuning` writes `/flash/overlays/tuning.dtbo` (never the system
+DTB) and lists it in `extlinux.conf`. Values are µV in the regulator's
+12.5 mV steps; the launcher checks the shape, the script checks every step
+against the stock table.
 
-- `initialize` carries `boot_tuning: {cpu_offset_uv: [-50000, 25000], step_uv: 12500}`.
-- `tuning_status` (one a second): one JSON line, up to 600 bytes:
+RK3326 with launcher 0.22.0 and linux 48 (`runtime: true`): the CPU voltages
+change at once (`reboot: false`) and every boot starts at the stock ones; the
+GPU still changes from the next boot. The RK3562 answers `supported: false`.
+
+- `initialize` carries `boot_tuning: {cpu_offset_uv: [-150000, 25000],
+  free_uv: -50000, step_uv: 12500}`.
+- `tuning_status` (one a second): one JSON line, up to 1200 bytes:
   `{"cpu": [[MHz, chosen, stock, lowest, highest], ...], "gpu": [...],
   "pending", "reverted", "supported"}`, voltages in mV (may end in .5).
   chosen 0 = stock, or a new step that is off; stock 0 = a new step.
   Build each row's choices from lowest to highest in 12.5 mV, never from
-  numbers of your own.
+  numbers of your own. With `runtime: true` also `offset` (or null), `free`
+  (-50), `passed` (0 for none), `next` (or null), `trial` (`{offset, boots,
+  min, prev}` or null; `prev` is what a hang goes back to), `test` (`{state:
+  "running" | "passed" | "failed" | "stopped", offset, left, reason}` or
+  null), `busy` ("cpu" | "ddr" | null).
 - `tuning_set` `{table: "cpu" | "gpu", mhz, uv}` (one a second): one step;
   `uv` 0 = stock voltage, or a new step off. Send the stock voltage as 0,
   so the overlay leaves the step out.
 - `cpu_offset` (µV, one every 5 s): every CPU step the same distance from
   its stock voltage; a new step that is on starts from the stock voltage
   of the step above it.
-- `tuning_reset` (one every 5 s): stock voltages everywhere.
-- Writes answer `{"ok": true, "reboot": true}` or `{"ok": false, "error":
-  "out_of_range" | "no_step" | "no_stock"}`. Tell the user it takes effect
-  from the next boot; the launcher does not restart.
-- Ranges (the script's): CPU step stock -50 mV to +25 mV; a new step
-  between the stock voltages around it; GPU 1.1 V (vdd_logic's floor: it
-  also feeds the DDR) to stock (the regulator's ceiling).
-- Two boots in a row without a clean shutdown (the initramfs arms the
-  watchdog while a tuning is in place) and the next boot restores stock
-  voltages and toasts it; `reverted` says so.
+- `uv_test` (µV, -12500 to -150000): tests one step in the background, about
+  10 min; answers `{"ok": true, "started": true, "offset", "seconds"}`.
+  Follow it with `tuning_status`.
+- `tuning_reset` (one every 5 s): stock voltages everywhere; the steps that
+  passed stay known.
+- Writes answer `{"ok": true, "reboot": true | false}` or `{"ok": false,
+  "error"}`: `out_of_range`, `no_step`, `no_stock`, `locked`, `trial`,
+  `testing`, `ddr_busy`, `no_runtime`, `kernel`. Tell the user "from the next
+  boot" only when `reboot` is true; the launcher does not restart.
+- Down to -50 mV is free. Below it, each step can be tested only after the
+  one above passed; the voltage saved is the tested step + 12.5 mV, in a
+  trial of 5 clean boots or 3 h. A bad boot in the trial goes back to `prev`.
+- Ranges (the script's): CPU step stock -50 mV (-150 through the tests, never
+  under 850 mV) to +25 mV; a new step between the stock voltages around it;
+  GPU 1.1 V (vdd_logic's floor: it also feeds the DDR) to stock (the
+  regulator's ceiling).
+- Two boots in a row without a clean shutdown and stock voltages come back,
+  with a toast; `reverted` says so.
 - Hide the rows when `supported` is false.
 
-Example: the "Tensões e overclock" page of `archr-linux/archr-module-desempenho` 0.3.0.
+### `system = ["ddr-speed"]`
+
+The RAM's speed, at once (launcher 0.22.0). On the RK3562 it is read only.
+
+- `initialize` carries `ddr_speed: {mhz: [0, 450, 528, 666, 786]}` (0 = the
+  default).
+- `ddr_status`: one JSON line, up to 600 bytes: `{"supported", "mhz",
+  "target", "setting" ("auto" or MHz), "levels", "default", "ddr_type",
+  "tested", "pending", "busy", "test" ({state, mhz, mb, reason} or null)}`;
+  RK3562: `{"supported": false, "mhz": 920}`.
+- `ddr_set`: `{"ok": true, "mhz"}` or `{"ok": false, "error": "not_offered" |
+  "needs_test" | "testing" | "cpu_busy" | "switch" | "unsupported"}`.
+- `ddr_test`: the 786 MHz test in the background, about 6 min; passed, 786 is
+  saved and in use. Offer only the speeds in `levels`: clones have no 786.
+- Two boots in a row that end before the 180 s confirmation go down one level
+  (786, 666, 528), with a toast.
+
+Example: `archr-linux/archr-module-desempenho` 0.5.0 (min_launcher 0.22.2).
 
 ### New page keys and row types
 
@@ -705,6 +739,10 @@ args needs the `@` too), `value` (one of the choices; saved without
 `settings.changed`), `badge` (`""` removes), `tone`, `subtitle` (`""`
 back to the declared one), `hidden` (any update without `hidden: true`
 shows it again). The user's ‹ › still saves and sends `settings.changed`.
+
+From launcher 0.22.2, `action`, `page` and `progress` rows take `hidden`, and
+`action` and `page` rows take `subtitle`; `row:<name>` is the row's `action`,
+the `id` of the page it opens or the `id` of the bar.
 
 Where the user finds a module: a module that is on and has a page also
 shows in the **Modules** row of the library (after Tools); A opens its

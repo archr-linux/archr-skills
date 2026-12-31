@@ -134,7 +134,7 @@ Store
 - [ ] Optional metadata: `description` (≤ 200), `author`, `version`, `license`,
       `min_launcher` (the lowest launcher version whose features the theme
       uses, see the table in `themes.md`, or left out: it is the launcher
-      package version, `0.21.0` today, not the system version v3.3.1, and
+      package version, `0.22.2` today, not the system version v3.3.1, and
       anything higher refuses the install).
 - [ ] Default branch pushed, then a release `v<version>` created (theme
       releases need no assets).
