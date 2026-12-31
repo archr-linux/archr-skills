@@ -519,7 +519,7 @@ the release is wrong (keys from `locales/en.toml`):
 | loose `module.toml` differs from the packaged one | "The package holds another module.toml than the one shown." (`modules.manifest_mismatch`) |
 | GitHub publishes no digest for the asset | "GitHub does not publish the package checksum; it was not installed." (`modules.no_digest`) |
 | package over 8 MB | "The module is larger than the store accepts." (`modules.too_big`) |
-| `api_version` above 5 or `min_launcher` above the launcher package (`0.22.3` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
+| `api_version` above 5 or `min_launcher` above the launcher package (`0.23.1` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
 | no `preview.png` | no error; the permissions screen has no picture |
 
 The store keeps each repository's release and `module.toml` for an hour.
@@ -571,7 +571,7 @@ launcher, `docs/modulos.md` section 8).
 - Release without the loose `module.toml` (or a tarball named other than
   `<id>-<version>.tar.gz`) → "The release does not carry the module package."
 - `min_launcher = "3.3.1"` (the system version) → "needs a newer launcher":
-  the launcher package is `0.22.3` today.
+  the launcher package is `0.23.1` today.
 - Repacking with `tar` from inside the folder → no `<id>/` prefix → refused.
 
 ## 14. CPU tuning and detail pages (API 3)
