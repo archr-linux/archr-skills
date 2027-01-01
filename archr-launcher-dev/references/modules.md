@@ -211,6 +211,7 @@ your permission". An update that asks for more shows only the new ones.
 | `system = ["perf-limits"]` | `system.call` `cpu_max`/`gpu_max` set the ceilings of every game (kept after a restart), `gpu_bench` runs the GPU benchmark | 3 |
 | `system = ["boot-tuning"]` | `system.call` `tuning_status`/`tuning_set`/`cpu_offset`/`uv_test`/`tuning_reset`: CPU and GPU voltages (RK3326: the CPU ones at once), with an automatic return to stock | 3 |
 | `system = ["ddr-speed"]` | `system.call` `ddr_status`/`ddr_set`/`ddr_test`: the RAM's speed, at once (launcher 0.22.0) | 3 |
+| `system = ["refresh-rate"]` | `system.call` `refresh_status`/`refresh_rate`: the screen's rates, and the launcher asking the user to keep one (launcher 0.24.0) | 3 |
 | `system = ["brightness"]` / `["volume"]` / `["wifi"]` / `["screenshot"]` | `system.call` of that action | 2 |
 | `launch = true` | `game.launch` right after the user picks one of the module's actions | 2 |
 | `roms_folder = true` | `/storage/roms/<id>/`, the module's own and writable, made before it runs and seen by the PC (Samba, HTTP); the rest of the ROMs stays as `read` grants it (section 17); amber with `net` | 6 |
@@ -519,7 +520,7 @@ the release is wrong (keys from `locales/en.toml`):
 | loose `module.toml` differs from the packaged one | "The package holds another module.toml than the one shown." (`modules.manifest_mismatch`) |
 | GitHub publishes no digest for the asset | "GitHub does not publish the package checksum; it was not installed." (`modules.no_digest`) |
 | package over 8 MB | "The module is larger than the store accepts." (`modules.too_big`) |
-| `api_version` above 5 or `min_launcher` above the launcher package (`0.23.1` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
+| `api_version` above 5 or `min_launcher` above the launcher package (`0.24.0` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
 | no `preview.png` | no error; the permissions screen has no picture |
 
 The store keeps each repository's release and `module.toml` for an hour.
@@ -571,7 +572,7 @@ launcher, `docs/modulos.md` section 8).
 - Release without the loose `module.toml` (or a tarball named other than
   `<id>-<version>.tar.gz`) → "The release does not carry the module package."
 - `min_launcher = "3.3.1"` (the system version) → "needs a newer launcher":
-  the launcher package is `0.23.1` today.
+  the launcher package is `0.24.0` today.
 - Repacking with `tar` from inside the folder → no `<id>/` prefix → refused.
 
 ## 14. CPU tuning and detail pages (API 3)
@@ -712,6 +713,21 @@ The RAM's speed, at once (launcher 0.22.0). On the RK3562 it is read only.
   (786, 666, 528), with a toast.
 
 Example: `archr-linux/archr-module-desempenho` 0.5.0 (min_launcher 0.22.2).
+
+### `system = ["refresh-rate"]`
+
+The screen's refresh rate for the system, as Sound and screen › Refresh rate
+(launcher 0.24.0). The module suggests, the user decides.
+
+- `refresh_status` (1/s): `output` is `"<now> <the panel's own> <rate,rate,...>"`
+  in Hz, e.g. `58.5 58.5 58.5,120,90,60,59.728,50`. One rate: nothing to choose.
+- `refresh_rate` (1 every 5 s): `value` is one of those rates, a string written
+  the same (`"59.728"`). The launcher changes it and asks "Keep?"; no answer in
+  10 s and the screen goes back. `{}` only means the question was asked: read
+  `refresh_status` later to learn which stayed.
+- `-32001` with no Settings page open (nobody would see the question), `-32602`
+  for a value that is not a rate, `-32000` for one the screen does not list.
+- It never sets a game's own rate; that is the user's, in the game's menu.
 
 ### New page keys and row types
 
