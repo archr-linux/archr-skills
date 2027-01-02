@@ -140,7 +140,7 @@ reads, the gamepad or the R36S speed.
   `gh release view v<version> --json assets -q '.assets[].name'`, fix with
   `gh release upload`, then press **Refresh (Y)** in the store, which reads
   every listed release again.
-- `min_launcher` is the launcher package version (`0.24.0` today), not the
+- `min_launcher` is the launcher package version (`0.27.0` today), not the
   system version (v3.3.1) nor the theme API (3.1). Declare the lowest
   version whose features the theme or module uses (table in
   `references/themes.md`, section 14). A higher value makes the

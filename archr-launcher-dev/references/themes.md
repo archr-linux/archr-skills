@@ -49,6 +49,12 @@ Installed locations on the device:
 - `/storage/.config/archr-launcher/themes/<name>/` user themes (win over system ones)
 - `/usr/share/archr-launcher/themes/<name>/` system themes; `default` is "Grafite"
 
+From the games card, without a network (launcher 0.27.0): a theme's `.zip` or
+`.tar.gz`, or its folder, in `themes/` of either games card shows in Settings ›
+Appearance › Theme store › Installed as "On the card" and installs from there,
+with the store's own checks. This is the easiest way to give someone a theme
+to try before it is published: `git archive --format=zip -o my-theme.zip HEAD`.
+
 Every key is optional. What a theme does not set comes from the default theme,
 key by key. Missing fonts, console pictures, icons and sounds come from the
 installed default theme folder. Invalid values fall back to the default with a
@@ -1598,7 +1604,7 @@ min_launcher = "0.2.0"    # older launchers refuse to install
 ```
 
 `min_launcher` is compared with the launcher **package** version
-(`CARGO_PKG_VERSION`, `0.23.1` today), not with
+(`CARGO_PKG_VERSION`, `0.27.0` today), not with
 the system version Settings shows (`v3.3.1 · …`) nor with the theme API number (3.1).
 A launcher below it refuses the install ("This theme needs a newer launcher
 version.").

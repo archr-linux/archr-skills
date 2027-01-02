@@ -520,7 +520,7 @@ the release is wrong (keys from `locales/en.toml`):
 | loose `module.toml` differs from the packaged one | "The package holds another module.toml than the one shown." (`modules.manifest_mismatch`) |
 | GitHub publishes no digest for the asset | "GitHub does not publish the package checksum; it was not installed." (`modules.no_digest`) |
 | package over 8 MB | "The module is larger than the store accepts." (`modules.too_big`) |
-| `api_version` above 5 or `min_launcher` above the launcher package (`0.26.0` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
+| `api_version` above 5 or `min_launcher` above the launcher package (`0.27.0` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
 | no `preview.png` | no error; the permissions screen has no picture |
 
 The store reads releases from the ArcherOS index, rebuilt every 10 minutes: a
@@ -535,6 +535,14 @@ The store checks the SHA-256 GitHub publishes for the asset, requires the loose
 `--check-module`. An `id` belongs to the first repository that used it on that
 device; another repository with the same `id` is refused. The previous version
 is kept until the new one runs.
+
+**From the games card, without a network** (launcher 0.27.0): the release's
+`<id>-<version>.tar.gz`, not unpacked, in `modules/` of either games card shows
+in the store's **Installed** tab as "On the card", with the same permissions
+screen and validation. The badge works there too, from the signed list ArcherOS
+ships; GitHub's "Download ZIP" never has it. Without the badge it installs but
+never updates by itself, and it cannot replace a module of the reviewed list.
+This is also the quick way to try a package before publishing it.
 
 **The "Reviewed by ArcherOS" badge**: only the ArcherOS maintainer grants it, by
 reviewing the package and adding its repository and digest to a list signed
@@ -573,7 +581,7 @@ launcher, `docs/modulos.md` section 8).
 - Release without the loose `module.toml` (or a tarball named other than
   `<id>-<version>.tar.gz`) → "The release does not carry the module package."
 - `min_launcher = "3.3.1"` (the system version) → "needs a newer launcher":
-  the launcher package is `0.24.0` today.
+  the launcher package is `0.27.0` today.
 - Repacking with `tar` from inside the folder → no `<id>/` prefix → refused.
 
 ## 14. CPU tuning and detail pages (API 3)

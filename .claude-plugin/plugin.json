@@ -1,6 +1,6 @@
 {
   "name": "archr",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "description": "Build, test and publish archr-launcher themes and modules, build game ports and make boot screens, for ArchR handhelds (R36S and other RK3326 devices).",
   "author": {
     "name": "Douglas Teles",
