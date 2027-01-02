@@ -520,14 +520,15 @@ the release is wrong (keys from `locales/en.toml`):
 | loose `module.toml` differs from the packaged one | "The package holds another module.toml than the one shown." (`modules.manifest_mismatch`) |
 | GitHub publishes no digest for the asset | "GitHub does not publish the package checksum; it was not installed." (`modules.no_digest`) |
 | package over 8 MB | "The module is larger than the store accepts." (`modules.too_big`) |
-| `api_version` above 5 or `min_launcher` above the launcher package (`0.24.0` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
+| `api_version` above 5 or `min_launcher` above the launcher package (`0.25.0` today; not the system version v3.3.1) | "This module needs a newer launcher." (`modules.incompatible`) |
 | no `preview.png` | no error; the permissions screen has no picture |
 
-The store keeps each repository's release and `module.toml` for an hour.
-**Refresh (Y)** in the store searches again and, when GitHub answers, drops
-the saved release and `module.toml` of every listed module (launcher
-c3f06c2), so a fixed release or a new version shows at once. Offline the
-saved answers stay. Tell the user to press Y after fixing a release.
+The store reads releases from the ArcherOS index, rebuilt every 10 minutes: a
+new version shows within 10 to 25 minutes, with its `module.toml` and its seal
+(launcher 0.25.0; before it, up to two hours). **Refresh (Y)** reads the index
+again and asks once more about every listed module, so it shows the version as
+soon as the index has it. A repository outside the index comes from GitHub and
+is kept for an hour.
 
 The store checks the SHA-256 GitHub publishes for the asset, requires the loose
 `module.toml` to match the packaged one, and runs the same validation as

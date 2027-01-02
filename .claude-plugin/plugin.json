@@ -1,7 +1,7 @@
 {
   "name": "archr",
-  "version": "1.30.0",
-  "description": "Build, test and publish archr-launcher themes and modules, and build game ports, for ArchR handhelds (R36S and other RK3326 devices).",
+  "version": "1.31.0",
+  "description": "Build, test and publish archr-launcher themes and modules, build game ports and make boot screens, for ArchR handhelds (R36S and other RK3326 devices).",
   "author": {
     "name": "Douglas Teles",
     "url": "https://github.com/archr-linux"
@@ -17,12 +17,14 @@
     "themes",
     "modules",
     "ports",
+    "boot-screen",
     "portmaster",
     "vulkan",
     "panfrost"
   ],
   "skills": [
     "./archr-launcher-dev/",
-    "./archr-ports-dev/"
+    "./archr-ports-dev/",
+    "./archr-boot-screen-dev/"
   ]
 }
